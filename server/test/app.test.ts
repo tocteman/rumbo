@@ -1,39 +1,21 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { Hono } from "hono";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, inject, vi } from "vitest";
 import { z } from "zod";
-import { createApp } from "../src/app.ts";
-import { loadConfig, type Config } from "../src/config.ts";
-import { openDb, type Db } from "../src/db/index.ts";
 import { fail, onError, onNotFound, validate } from "../src/errors.ts";
-
-let db: Db;
-
-beforeEach(() => {
-  db = openDb(":memory:");
-});
-
-afterEach(() => {
-  db.$client.close();
-  vi.restoreAllMocks();
-});
-
-function testConfig(changes: Partial<Config> = {}): Config {
-  return { ...loadConfig({}), devHost: "rumbo.localhost", frontendDist: "/no/existe", ...changes };
-}
+import { makeClient, TEST_CONFIG, test } from "./helpers.ts";
 
 describe("GET /api/health", () => {
-  test("answers ok without a session", async () => {
-    const res = await createApp(db, { config: testConfig() }).request("/api/health");
+  test("answers ok without a session", async ({ client }) => {
+    const res = await client.get("/api/health");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: "ok" });
+    expect(res.body).toEqual({ status: "ok" });
   });
 });
 
 describe("errors", () => {
-  function toyApp() {
+  function toyClient() {
     const app = new Hono();
     app.onError(onError);
     app.notFound(onNotFound);
@@ -41,37 +23,39 @@ describe("errors", () => {
     app.get("/api/boom", () => {
       throw new Error("secreto");
     });
-    return app;
+    return makeClient(app);
   }
 
   test("fail() answers its status with detail", async () => {
-    const res = await toyApp().request("/api/fail");
+    const res = await toyClient().get("/api/fail");
     expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({ detail: "La placa ya existe" });
+    expect(res.body).toEqual({ detail: "La placa ya existe" });
   });
 
   test("an unexpected error answers 500 Error interno, without the details", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await toyApp().request("/api/boom");
+    const res = await toyClient().get("/api/boom");
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ detail: "Error interno" });
+    expect(res.body).toEqual({ detail: "Error interno" });
+    expect(res.text).not.toContain("secreto");
     expect(log).toHaveBeenCalled();
   });
 
-  test.each([
+  // test.for, y no test.each, porque pasa los fixtures después de los valores.
+  test.for([
     ["GET", "/api/nada"],
     ["DELETE", "/api/health"],
     ["GET", "/api/health/"],
-  ])("%s %s answers 404 No encontrado", async (method, url) => {
-    const res = await createApp(db, { config: testConfig() }).request(url, { method });
+  ] as const)("%s %s answers 404 No encontrado", async ([method, url], { client }) => {
+    const res = await client.request(method, url);
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ detail: "No encontrado" });
+    expect(res.body).toEqual({ detail: "No encontrado" });
   });
 
-  test("HEAD on a GET route answers like the GET, without a body", async () => {
-    const res = await createApp(db, { config: testConfig() }).request("/api/health", { method: "HEAD" });
+  test("HEAD on a GET route answers like the GET, without a body", async ({ client }) => {
+    const res = await client.request("HEAD", "/api/health");
     expect(res.status).toBe(200);
-    expect(await res.text()).toBe("");
+    expect(res.text).toBe("");
   });
 });
 
@@ -114,7 +98,7 @@ describe("validate", () => {
   };
 
   function post(json: unknown, init: RequestInit = {}, url = "/api/things/7?q=x") {
-    return toyApp().request(url, {
+    return toyApp().request(`http://testserver${url}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(json),
@@ -211,110 +195,114 @@ describe("validate", () => {
 });
 
 describe("redirect of bare localhost", () => {
-  function get(url: string, host?: string) {
-    const app = createApp(db, { config: testConfig() });
-    return app.request(url, host ? { headers: { Host: host } } : {});
-  }
-
-  test("redirects localhost with its port, keeping path and query", async () => {
-    const res = await get("http://localhost:8000/api/health?x=1", "localhost:8000");
+  // app.request() no manda Host por su cuenta: cada test pone la suya.
+  test("redirects localhost with its port, keeping path and query", async ({ client }) => {
+    const res = await client.get("http://localhost:8000/api/health?x=1", { headers: { Host: "localhost:8000" } });
     expect(res.status).toBe(307);
     expect(res.headers.get("Location")).toBe("http://rumbo.localhost:8000/api/health?x=1");
   });
 
-  test("redirects 127.0.0.1 without a port when Host has none", async () => {
-    const res = await get("http://127.0.0.1/vehiculos?x=1", "127.0.0.1");
+  test("redirects 127.0.0.1 without a port when Host has none", async ({ client }) => {
+    const res = await client.get("http://127.0.0.1/vehiculos?x=1", { headers: { Host: "127.0.0.1" } });
     expect(res.status).toBe(307);
     expect(res.headers.get("Location")).toBe("http://rumbo.localhost/vehiculos?x=1");
   });
 
-  test("does not redirect the GPS", async () => {
-    const res = await get("http://127.0.0.1:8000/api/telemetry/state", "127.0.0.1:8000");
+  test("redirects POST and the stream too", async ({ client }) => {
+    const post = await client.post("http://localhost/api/auth/login", {}, { headers: { Host: "localhost" } });
+    expect(post.status).toBe(307);
+    const stream = await client.get("http://localhost/api/live/stream", { headers: { Host: "localhost" } });
+    expect(stream.headers.get("Location")).toBe("http://rumbo.localhost/api/live/stream");
+  });
+
+  test("does not redirect the GPS", async ({ client }) => {
+    const res = await client.get("http://127.0.0.1:8000/api/telemetry/state", {
+      headers: { Host: "127.0.0.1:8000" },
+    });
     expect(res.status).toBe(404);
   });
 
-  test("does not redirect <carpeta>.localhost", async () => {
-    const res = await get("http://rumbo.localhost:8000/api/health", "rumbo.localhost:8000");
+  test("does not redirect <carpeta>.localhost", async ({ client }) => {
+    const res = await client.get("http://rumbo.localhost:8000/api/health", {
+      headers: { Host: "rumbo.localhost:8000" },
+    });
     expect(res.status).toBe(200);
   });
 
-  test("does nothing without a Host header", async () => {
-    const res = await get("/api/health");
+  test("does nothing without a Host header", async ({ app }) => {
+    const res = await app.request("/api/health");
     expect(res.status).toBe(200);
   });
 });
 
 describe("SPA", () => {
-  let dist: string;
+  // Una dist de juguete dentro de testDir, y la config que la sirve.
+  const dist = path.join(inject("testDir"), "dist");
+  const secret = path.join(inject("testDir"), "dist-secret.txt");
+  fs.mkdirSync(path.join(dist, "assets"), { recursive: true });
+  fs.writeFileSync(path.join(dist, "index.html"), "<!doctype html><title>Rumbo</title>");
+  fs.writeFileSync(path.join(dist, "favicon.svg"), "<svg/>");
+  fs.writeFileSync(path.join(dist, "assets", "app.js"), "console.log(1)");
+  fs.writeFileSync(secret, "secreto");
 
-  beforeEach(() => {
-    dist = fs.mkdtempSync(path.join(os.tmpdir(), "rumbo-dist-"));
-    fs.mkdirSync(path.join(dist, "assets"));
-    fs.writeFileSync(path.join(dist, "index.html"), "<!doctype html><title>Rumbo</title>");
-    fs.writeFileSync(path.join(dist, "favicon.svg"), "<svg/>");
-    fs.writeFileSync(path.join(dist, "assets", "app.js"), "console.log(1)");
-    fs.writeFileSync(path.join(path.dirname(dist), `${path.basename(dist)}-secret.txt`), "secreto");
-  });
+  test.override({ config: { ...TEST_CONFIG, frontendDist: dist } });
 
-  afterEach(() => {
-    fs.rmSync(dist, { recursive: true });
-    fs.rmSync(path.join(path.dirname(dist), `${path.basename(dist)}-secret.txt`));
-  });
-
-  function app() {
-    return createApp(db, { config: testConfig({ frontendDist: dist }) });
-  }
-
-  test("serves a file of the build with its content type", async () => {
-    const res = await app().request("/favicon.svg");
+  test("serves a file of the build with its content type", async ({ client }) => {
+    const res = await client.get("/favicon.svg");
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toMatch(/^image\/svg\+xml/);
-    expect(await res.text()).toBe("<svg/>");
+    expect(res.text).toBe("<svg/>");
   });
 
-  test("serves assets", async () => {
-    const res = await app().request("/assets/app.js");
+  test("serves assets", async ({ client }) => {
+    const res = await client.get("/assets/app.js");
     expect(res.status).toBe(200);
-    expect(await res.text()).toBe("console.log(1)");
+    expect(res.text).toBe("console.log(1)");
   });
 
-  test("a missing asset is a 404, not index.html", async () => {
-    const res = await app().request("/assets/nada.js");
+  test("a missing asset is a 404, not index.html", async ({ client }) => {
+    const res = await client.get("/assets/nada.js");
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ detail: "No encontrado" });
+    expect(res.body).toEqual({ detail: "No encontrado" });
   });
 
-  test.each([["/"], ["/vehiculos/3"], ["/api"], ["/..%2Fsecret.txt"]])(
+  test.for(["/", "/vehiculos/3", "/api", "/..%2Fsecret.txt"])(
     "answers index.html to %s",
-    async (url) => {
-      const res = await app().request(url);
+    async (url, { client }) => {
+      const res = await client.get(url);
       expect(res.status).toBe(200);
       expect(res.headers.get("Content-Type")).toMatch(/^text\/html/);
-      expect(await res.text()).toContain("<title>Rumbo</title>");
+      expect(res.text).toContain("<title>Rumbo</title>");
     },
   );
 
-  test("does not leave the build folder", async () => {
-    const res = await app().request(`/..%2F${path.basename(dist)}-secret.txt`);
-    expect(await res.text()).not.toContain("secreto");
-    const res2 = await app().request(`/../${path.basename(dist)}-secret.txt`);
-    expect(await res2.text()).not.toContain("secreto");
+  test("does not leave the build folder", async ({ client }) => {
+    const encoded = await client.get(`/..%2F${path.basename(secret)}`);
+    expect(encoded.text).not.toContain("secreto");
+    const plain = await client.get(`/../${path.basename(secret)}`);
+    expect(plain.text).not.toContain("secreto");
   });
 
-  test("answers HEAD too", async () => {
-    const res = await app().request("/vehiculos", { method: "HEAD" });
+  test("answers HEAD too", async ({ client }) => {
+    const res = await client.request("HEAD", "/vehiculos");
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toMatch(/^text\/html/);
   });
 
-  test("an unknown API route is still a 404", async () => {
-    const res = await app().request("/api/nada");
+  test("an unknown API route is still a 404", async ({ client }) => {
+    const res = await client.get("/api/nada");
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ detail: "No encontrado" });
+    expect(res.body).toEqual({ detail: "No encontrado" });
   });
 
-  test("the API keeps working", async () => {
-    const res = await app().request("/api/health");
-    expect(await res.json()).toEqual({ status: "ok" });
+  test("the API keeps working", async ({ client }) => {
+    const res = await client.get("/api/health");
+    expect(res.body).toEqual({ status: "ok" });
   });
+});
+
+test("without a build there is no SPA", async ({ client }) => {
+  const res = await client.get("/vehiculos");
+  expect(res.status).toBe(404);
+  expect(res.body).toEqual({ detail: "No encontrado" });
 });

@@ -17,21 +17,25 @@ describe("loadConfig", () => {
   });
 
   test("reads every RUMBO_ variable", () => {
+    // Rutas absolutas en el sistema donde corre el test: en Windows, /srv/dist no es
+    // absoluta (le falta la unidad) y se resolvería como D:\srv\dist.
+    const databasePath = path.join(os.tmpdir(), "rumbo", "rumbo.db");
+    const frontendDist = path.join(os.tmpdir(), "dist");
     const config = loadConfig({
-      RUMBO_DATABASE_PATH: "/var/lib/rumbo/rumbo.db",
+      RUMBO_DATABASE_PATH: databasePath,
       RUMBO_SESSION_HOURS: "12",
       RUMBO_COOKIE_SECURE: "true",
       RUMBO_DEV_HOST: "otra.localhost",
-      RUMBO_FRONTEND_DIST: "/srv/dist",
+      RUMBO_FRONTEND_DIST: frontendDist,
       RUMBO_DEVICE_KEY: "clave",
       RUMBO_API_PORT: "8083",
     });
     expect(config).toMatchObject({
-      databasePath: "/var/lib/rumbo/rumbo.db",
+      databasePath,
       sessionHours: 12,
       cookieSecure: true,
       devHost: "otra.localhost",
-      frontendDist: "/srv/dist",
+      frontendDist,
       deviceKey: "clave",
       apiPort: 8083,
     });

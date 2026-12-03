@@ -325,7 +325,11 @@ test("the command line defaults", () => {
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  test(`ctrl c and sigterm stop it cleanly (${signal})`, async () => {
+  test(`ctrl c and sigterm stop it cleanly (${signal})`, async ({ skip }) => {
+    // En Windows no hay señales entre procesos: child.kill() termina el proceso de
+    // golpe (TerminateProcess), sin que el simulador alcance a despedirse, y el Ctrl-C
+    // de la consola no se le puede mandar a un hijo desde Node. Allí no hay qué probar.
+    skip(process.platform === "win32", "sin señales POSIX en Windows");
     // Una API que no existe: el simulador queda reintentando hasta la señal.
     const child = spawn(process.execPath, ["src/simulator.ts", "--url", "http://127.0.0.1:9", "--speed", "30"], {
       cwd: SERVER_DIR,

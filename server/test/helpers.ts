@@ -292,7 +292,14 @@ export function createPlan(db: Db, vehicleId: number, plan: Partial<PlanFields> 
 function openCopy(template: string): Db {
   const file = path.join(inject("testDir"), `${randomUUID()}.db`);
   fs.copyFileSync(template, file);
-  return openDb(file);
+  const db = openDb(file);
+  // Una base de test no tiene que sobrevivir a un apagón: sin fsync y con el diario
+  // en memoria, cada transacción deja de crear, sincronizar y borrar un archivo. En
+  // Windows eso costaba decenas de milisegundos por escritura, y los tests que
+  // escriben mucho (paginar 25 vehículos, un viaje entero del simulador) pasaban de
+  // los 5 segundos. Las reglas de la base (claves foráneas, rollback) no cambian.
+  db.$client.exec("PRAGMA journal_mode = MEMORY; PRAGMA synchronous = OFF");
+  return db;
 }
 
 /** Cierra la base y borra su archivo. En Windows, una base abierta no se puede borrar. */

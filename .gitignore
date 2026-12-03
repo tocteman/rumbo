@@ -1,11 +1,4 @@
-# Python
-__pycache__/
-*.pyc
-.venv/
-.pytest_cache/
-.ruff_cache/
-
-# Base de datos local (se genera con make setup)
+# Base de datos local (se genera con npm run setup)
 *.db
 *.db-journal
 

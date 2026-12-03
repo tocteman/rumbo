@@ -18,7 +18,7 @@ function readConfig(): Config {
 
 const config = readConfig();
 const db = openDb(config.databasePath);
-// Aplica lo pendiente al arrancar, como hacía a mano alembic upgrade head.
+// Aplica las migraciones pendientes al arrancar: npm run dev no las corre aparte.
 console.log(`==> Migraciones aplicadas: ${migrateDb(db)}`);
 const app = createApp(db, { config });
 

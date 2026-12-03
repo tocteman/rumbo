@@ -180,9 +180,9 @@ type NewTrip = typeof trips.$inferInsert;
  * (`today`, la fecha de Ecuador) y la hora (`now`) entran como parámetros, así se
  * puede sembrar para cualquier momento. Ninguna fecha-hora queda después de `now`.
  *
- * Los pasos y las llamadas al azar siguen el orden de las funciones de
- * backend/app/seed.py, para leer los dos lado a lado. Los números no coinciden con
- * los de Python (otro generador), pero la misma `today` y `now` dan los mismos datos.
+ * Los pasos y las llamadas al azar siguen el orden de las funciones del seed que
+ * tenía el backend en Python. Los números no coinciden con los de Python (otro
+ * generador), pero la misma `today` y `now` dan los mismos datos.
  */
 export async function seedDemo(db: Db, at: { today: string; now: Date }): Promise<SeedSummary> {
   const { today, now } = at;

@@ -316,7 +316,7 @@ test("the command line defaults", () => {
     tick: 2,
     seed: 2026,
   });
-  // El puerto y la clave de la carpeta, como `make dev`.
+  // El puerto y la clave de la carpeta, como los deja `npm run dev`.
   expect(parseOptions(["--speed", "1.5"], { RUMBO_API_PORT: "8010", RUMBO_DEVICE_KEY: "otra" })).toMatchObject({
     url: "http://127.0.0.1:8010",
     key: "otra",

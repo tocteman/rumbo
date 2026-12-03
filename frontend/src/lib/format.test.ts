@@ -22,6 +22,17 @@ describe('fechas en hora de Ecuador', () => {
     expect(formatDate('2026-03-07T02:00:00Z')).toBe('06/03/2026')
   })
 
+  it('muestra una fecha sin hora tal cual, sin pasar a UTC', () => {
+    expect(formatDate('2026-03-01')).toBe('01/03/2026')
+  })
+
+  it('usa el día de Ecuador entre las 19:00 y las 24:00, cuando en UTC ya es mañana', () => {
+    expect(formatDate('2026-03-02T00:00:00Z')).toBe('01/03/2026')
+    expect(formatDate('2026-03-02T02:30:00Z')).toBe('01/03/2026')
+    expect(formatDate('2026-03-02T04:59:00Z')).toBe('01/03/2026')
+    expect(formatDate('2026-03-02T05:00:00Z')).toBe('02/03/2026')
+  })
+
   it('muestra un guion si no hay fecha', () => {
     expect(formatDate(null)).toBe('—')
   })

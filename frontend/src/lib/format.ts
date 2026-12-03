@@ -31,6 +31,10 @@ export function formatMoney(amount: string | number): string {
 /** 06/03/2026 */
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '—'
+  // Una fecha sin hora ya es un día de Ecuador. Con Date se leería como medianoche
+  // UTC, que en Ecuador todavía es el día anterior.
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (day) return `${day[3]}/${day[2]}/${day[1]}`
   return dateFormat.format(new Date(value))
 }
 

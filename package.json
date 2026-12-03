@@ -9,6 +9,7 @@
     "test": "npm --prefix server test && npm --prefix frontend test",
     "lint": "npm --prefix server run lint && npm --prefix frontend run lint",
     "check": "npm test && npm run lint",
+    "test:e2e": "npm --prefix e2e test --",
     "seed": "npm --prefix server run seed",
     "simulate": "node server/src/simulator.ts",
     "build": "npm --prefix frontend run build",

@@ -138,10 +138,47 @@ Los tests de `server/` vigilan que los datos demo sigan al día con el esquema:
 - **La prueba de humo** (`server/test/smoke.test.ts`) entra con cada usuario demo y
   abre cada ruta `GET` sin parámetros. Si una responde 5xx, dice cuál.
 
+## Pruebas en el navegador
+
+`e2e/` tiene pruebas de punta a punta: un Chromium de verdad, manejado por
+[Playwright](https://playwright.dev), recorre la app como la usa cada rol. Entra y
+sale, crea vehículos y conductores, asigna, abre y completa órdenes, registra
+viajes, crea usuarios y mira «En vivo». No son parte de `npm test`, de
+`npm run check`, de la CI ni de `npm run deploy`: córrelas cuando quieras.
+
+```sh
+npm ci --prefix e2e   # una vez: instala Playwright
+npm run test:e2e      # levanta su propia app y corre las pruebas
+```
+
+Sin nada más, `npm run test:e2e` compila el frontend y siembra una base nueva en una
+carpeta temporal, y levanta el servidor de Node en un puerto libre, en
+`http://rumbo-e2e.localhost:<puerto>`. Al terminar, detiene el servidor y borra la
+carpeta. No toca `server/rumbo.db` ni `frontend/dist`.
+
+Con `E2E_BASE_URL` no levanta nada: corre contra esa app, por ejemplo la de
+`npm run dev`. Cada prueba crea sus propios datos con nombres únicos y no cuenta con
+los del seed: puedes correrlas mientras usas la app. La prueba del GPS necesita la
+clave del equipo en `E2E_DEVICE_KEY`; sin ella, se salta.
+
+```sh
+E2E_BASE_URL=http://rumbo.localhost:5173 E2E_DEVICE_KEY=rumbo-dev-gps npm run test:e2e
+npm run test:e2e -- --grep-invert @node-only    # contra el backend antiguo en Python
+npm run test:e2e -- --headed tests/trips.spec.ts  # una sola, viendo el navegador
+```
+
+Las pruebas marcadas `@node-only` prueban correcciones del paso a Node (el plan de la
+migración, §8, y `formatDate`): contra Python fallan, y está bien. Si una prueba
+falla, `npx playwright show-report` (dentro de `e2e/`) muestra qué vio el navegador
+en cada paso.
+
+Playwright busca su Chromium en `~/.cache/ms-playwright`. Si no está, bájalo con
+`npx playwright install chromium` dentro de `e2e/`.
+
 ## Estructura
 
 ```
-package.json        solo scripts: setup, dev, test, lint, check, seed, simulate…
+package.json        solo scripts: setup, dev, test, lint, check, seed, simulate, test:e2e…
 server/
   drizzle/          migraciones .sql generadas por drizzle-kit
   src/config.ts     las variables RUMBO_* y server/.env
@@ -159,6 +196,7 @@ frontend/
   src/pages/        pantallas
   src/components/   componentes compartidos
   src/api/          cliente de la API y tipos
+e2e/                pruebas en el navegador (Playwright), con su package.json
 scripts/            dev.ts, free-ports.ts y worktree.ts
 deploy/             servicios systemd, Caddy, deploy.sh y prod-db.sh
 ```

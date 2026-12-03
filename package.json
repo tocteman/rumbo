@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "setup": "npm ci --prefix frontend && cd backend && uv sync && uv run alembic upgrade head && uv run python -m app.seed",
+    "check": "npm --prefix frontend test && npm --prefix frontend run lint && npm --prefix server test && npm --prefix server run lint && cd backend && uv run pytest && uv run ruff check .",
     "worktree": "node scripts/worktree.ts"
   }
 }

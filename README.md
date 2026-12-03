@@ -13,21 +13,22 @@ y Guayaquil:
 
 Tecnología:
 
-- **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, SQLite.
+- **Backend:** Node 24, Hono, Drizzle, SQLite (`node:sqlite`), en `server/`.
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS y [Kumo](https://kumo-ui.com) (sistema de diseño). Los componentes compartidos están en `src/components/` (`ui.tsx` reúne los controles); `npm run lint` rechaza colores sueltos de Tailwind: usa los tokens de Kumo.
 
 ## Requisitos
 
-- [uv](https://docs.astral.sh/uv/) (instala Python 3.12 si hace falta)
-- Node.js 24 o superior
-- `make` (opcional; abajo están los comandos sin `make`)
+- Node.js 24. Nada más. fnm, nvm o mise toman la versión de `.node-version`.
 
 ## Puesta en marcha
 
 ```sh
-make setup   # instala dependencias, crea la base y carga los datos de prueba
-make dev     # levanta API (puerto 8000) y frontend (puerto 5173), o el par libre siguiente
+npm run setup   # instala dependencias, crea la base y carga los datos de prueba
+npm run dev     # levanta API (puerto 8000) y frontend (puerto 5173), o el par libre siguiente
 ```
+
+`npm run dev` se pone al día solo: instala `server/` o `frontend/` si cambió su
+`package-lock.json`, y el servidor aplica las migraciones pendientes al arrancar.
 
 Abre <http://rumbo.localhost:5173> e ingresa con uno de los usuarios demo; la
 contraseña de todos es `rumbo2026`:
@@ -38,24 +39,13 @@ contraseña de todos es `rumbo2026`:
 | Jorge Calle | `flota@rumbo.ec` | Jefe de flota |
 | Luis Quezada | `taller@rumbo.ec` | Mecánico |
 
-`make seed` vuelve a cargar los datos de prueba desde cero.
+`npm run seed` rehace la base desde cero: la borra, la migra y carga los datos de
+prueba. Detén `npm run dev` antes: en Windows no se puede borrar una base abierta.
 
 Si clonaste el repo en otra carpeta, el host es `<carpeta>.localhost`.
 
-Sin `make` (por ejemplo, en Windows):
-
-```sh
-cd backend
-uv sync
-uv run alembic upgrade head
-uv run python -m app.seed
-uv run uvicorn app.main:app --reload --port 8000
-
-# en otra terminal
-cd frontend
-npm ci
-npm run dev
-```
+Los comandos son los mismos en Windows, macOS y Linux. Solo `npm run deploy` y
+`npm run prod-db` piden bash: en Windows, desde WSL o Git Bash.
 
 ## Trabajar en varias ramas
 
@@ -75,8 +65,8 @@ queda con las opciones. Una `/` en la rama pasa a `-` en la carpeta:
 
 Cada carpeta tiene lo suyo:
 
-- **Su base**, `backend/rumbo.db`: migra o borra datos sin afectar a las demás.
-- **Sus puertos:** `make dev` toma el primer par libre desde 8000 y 5173.
+- **Su base**, `server/rumbo.db`: migra o borra datos sin afectar a las demás.
+- **Sus puertos:** `npm run dev` toma el primer par libre desde 8000 y 5173.
 - **Su host:** `http://rumbo-<rama>.localhost:<puerto>`. Las cookies se separan
   por host y no por puerto: con hosts distintos, iniciar sesión en una carpeta no
   te saca de otra.
@@ -84,17 +74,15 @@ Cada carpeta tiene lo suyo:
 Al crearla, se copian los archivos ignorados que la app necesita (`.env` y
 parecidos) según `.worktreeinclude`.
 
-`make dev` pone la carpeta al día cada vez que arranca: instala el frontend si
-cambió su `package-lock.json` y aplica las migraciones pendientes. Nunca vuelve a
-sembrar: tus datos de prueba se quedan como los dejaste. Para datos frescos,
-`make seed`. Para datos de producción, entra a la carpeta y corre `make prod-db`.
+`npm run dev` pone la carpeta al día cada vez que arranca: instala `server/` y
+`frontend/` si cambió su `package-lock.json` y aplica las migraciones pendientes.
+Nunca vuelve a sembrar: tus datos de prueba se quedan como los dejaste. Para datos
+frescos, `npm run seed`. Para datos de producción, entra a la carpeta y corre
+`npm run prod-db`.
 
 `rm` no borra una carpeta con cambios sin cometer ni una rama sin fusionar: te
 dice qué pasó y no hace nada más. Córrelo desde otra carpeta, no desde la que
 borras.
-
-En Windows, sin `make`, `npm run worktree` crea la carpeta y la deja lista igual
-(pide uv y Node). Para levantar la app ahí, usa los comandos de «Sin `make`».
 
 Otros arneses, como Claude Code (`claude --worktree`), crean sus worktrees en otra
 parte. Ahí corre `npm run setup` una vez.
@@ -107,10 +95,13 @@ abiertos por sus carreteras, reporta incidentes (derrumbes y neblina en la sierr
 controles, llantas ponchadas), cierra los viajes al llegar y despacha camiones nuevos.
 
 ```sh
-make dev               # en una terminal
-make simulate          # en otra: tiempo real
-make simulate SPEED=30 # acelerado: un viaje de 4 horas dura 8 minutos
+npm run dev                        # en una terminal
+npm run simulate                   # en otra: tiempo real
+npm run simulate -- --speed 30     # acelerado: un viaje de 4 horas dura 8 minutos
 ```
+
+Si `npm run dev` tomó otro puerto que el 8000, pásale al simulador la URL que
+imprime al arrancar: `npm run simulate -- --url http://127.0.0.1:8001`.
 
 Habla con la API por HTTP con la clave del equipo, `RUMBO_DEVICE_KEY` (en desarrollo,
 `rumbo-dev-gps`). En producción la clave se define en el entorno del servicio y el
@@ -119,19 +110,17 @@ simulador la lee de la misma variable.
 ## Tests y lint
 
 ```sh
-make test      # pytest y Vitest
-make lint      # ruff y oxlint
-npm run check  # todo lo que corre la CI: tests y lint del frontend, de server/ y del backend
+npm test       # Vitest, en server/ y en frontend/
+npm run lint   # TypeScript y oxlint, en server/ y en frontend/
+npm run check  # todo lo que corre la CI: npm test y npm run lint
 ```
-
-`npm run check` no pide `make`: corre igual en Windows (con uv instalado).
 
 La integración continua (CI) corre en GitHub Actions en cada push y en cada pull
 request: `npm run check` en Linux, más la comprobación de que no falta ninguna
 migración (`.github/workflows/ci.yml`). Los tests de `server/` corren también en
 Windows y macOS. La CI avisa, pero no impide un push directo a `main`. Lo que impide
-subir algo roto es `make deploy`: corre `npm run check` antes de subir, y no sube si
-falla.
+subir algo roto es `npm run deploy`: corre `npm run check` antes de subir, y no sube
+si falla.
 
 Si el equipo pasa a fusionar con pull requests, se puede exigir en GitHub que el
 trabajo `check` esté en verde antes de fusionar (*Settings → Rules → Rulesets*,
@@ -152,38 +141,48 @@ Los tests de `server/` vigilan que los datos demo sigan al día con el esquema:
 ## Estructura
 
 ```
-backend/
-  app/api/          endpoints por módulo
-  app/models/       modelos SQLAlchemy
-  app/schemas/      esquemas Pydantic
-  app/services/     reglas de negocio
-  app/maintenance.py  planes y registros de mantenimiento
-  app/simulator.py  simulador del GPS de la flota
-  migrations/       migraciones de Alembic
-  tests/
+package.json        solo scripts: setup, dev, test, lint, check, seed, simulate…
+server/
+  drizzle/          migraciones .sql generadas por drizzle-kit
+  src/config.ts     las variables RUMBO_* y server/.env
+  src/clock.ts      la hora y el «hoy» de Ecuador
+  src/db/           esquema de Drizzle, conexión y migrador
+  src/api/          rutas de Hono por módulo
+  src/schemas/      esquemas de zod de lo que entra
+  src/services/     reglas de negocio
+  src/app.ts        la app de Hono, sin escuchar puertos
+  src/server.ts     lee la config, migra la base y escucha
+  src/seed.ts       datos demo
+  src/simulator.ts  simulador del GPS de la flota
+  test/
 frontend/
   src/pages/        pantallas
   src/components/   componentes compartidos
   src/api/          cliente de la API y tipos
+scripts/            dev.ts, free-ports.ts y worktree.ts
+deploy/             servicios systemd, Caddy, deploy.sh y prod-db.sh
 ```
 
 ## Despliegue
 
-En producción corre un solo proceso: FastAPI sirve la API y el frontend compilado.
+En producción corre un solo proceso: el servidor de Node sirve la API y el frontend
+compilado.
 
 ```sh
-make build   # compila el frontend en frontend/dist
-make start   # http://rumbo.localhost:8000
+npm run build   # compila el frontend en frontend/dist
+npm start       # http://rumbo.localhost:8000
 ```
 
-`make deploy` lo publica en <https://rumbo.167-233-243-251.sslip.io>: corre
-`npm run check` (si falla, no sube nada), compila el frontend, copia el código al servidor, migra la base y reinicia el servicio y el
+`npm run deploy` lo publica en <https://rumbo.167-233-243-251.sslip.io>: corre
+`npm run check` (si falla, no sube nada), compila el frontend, copia el código al
+servidor, instala Node 24 si hace falta, migra la base y reinicia el servicio y el
 simulador del GPS, que en el servidor corre a velocidad real (`rumbo-simulator`). Los
 archivos del servidor (sitio de Caddy y servicios systemd) están en `deploy/`. La clave
-del GPS se genera en el servidor la primera vez, en `/etc/rumbo.env`. La
-base vive en `/var/lib/rumbo/rumbo.db`; los datos de prueba se cargan solo la
-primera vez.
+del GPS se genera en el servidor la primera vez, en `/etc/rumbo.env`. La base vive en
+`/var/lib/rumbo/rumbo.db`; los datos de prueba se cargan solo cuando no hay base. La
+base del backend en Python no se migró: quedó guardada en
+`/var/lib/rumbo/rumbo-python-<fecha>.db`.
 
-Con acceso SSH al servidor, `make prod-db` trae una copia de esa base a
-`backend/rumbo.db` y la migra a la rama actual; la base que había queda al lado,
-como `backend/rumbo-antes-<fecha>.db`. Se ingresa con los usuarios de producción.
+Con acceso SSH al servidor, `npm run prod-db` trae una copia de esa base a
+`server/rumbo.db` y la migra a la rama actual; la base que había queda al lado,
+como `server/rumbo-antes-<fecha>.db`. Se ingresa con los usuarios de producción.

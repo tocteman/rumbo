@@ -6,6 +6,7 @@ import { assignmentRoutes } from "./api/assignments.ts";
 import { authRoutes } from "./api/auth.ts";
 import { dashboardRoutes } from "./api/dashboard.ts";
 import { driverRoutes } from "./api/drivers.ts";
+import { HEARTBEAT_MS, liveRoutes } from "./api/live.ts";
 import { maintenanceRoutes } from "./api/maintenance.ts";
 import { telemetryRoutes } from "./api/telemetry.ts";
 import { tripRoutes } from "./api/trips.ts";
@@ -24,6 +25,7 @@ export interface AppOptions {
   config?: Config; // por omisión, loadConfig(process.env)
   broadcaster?: Broadcaster; // el difusor del stream «En vivo»
   simulation?: SimulationControl; // la velocidad que pide el admin
+  heartbeatMs?: number; // el latido del stream; por omisión 15 000
   passwords?: Passwords; // { hash, verify }; por omisión, scrypt de auth.ts
 }
 
@@ -81,6 +83,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   app.route("/api/trips", tripRoutes());
   app.route("/api/dashboard", dashboardRoutes());
   app.route("/api/telemetry", telemetryRoutes());
+  app.route("/api/live", liveRoutes({ heartbeatMs: options.heartbeatMs ?? HEARTBEAT_MS }));
 
   // La SPA va al final: atrapa todo lo que no es de la API.
   if (isDirectory(config.frontendDist)) serveSpa(app, config.frontendDist);

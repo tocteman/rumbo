@@ -13,7 +13,17 @@ export const QUEUE_SIZE = 200;
  * en ISO con Z, como la API REST, y no escapa las tildes.
  */
 export function sse(event: string, data: unknown): string {
-  return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  return `event: ${event}\ndata: ${JSON.stringify(data, refuseNonJson)}\n\n`;
+}
+
+// JSON.stringify calla las funciones y los símbolos: aquí, como en Python, un valor
+// que no es JSON es un error, no un campo que desaparece.
+function refuseNonJson(_key: string, value: unknown): unknown {
+  const type = typeof value;
+  if (type === "function" || type === "symbol" || type === "bigint") {
+    throw new TypeError(`No se puede convertir ${type} a JSON`);
+  }
+  return value;
 }
 
 /** Una pestaña suscrita: su cola de mensajes y la forma de despertar a quien espera. */

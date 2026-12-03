@@ -4,6 +4,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type MiddlewareHandler } from "hono";
 import { assignmentRoutes } from "./api/assignments.ts";
 import { authRoutes } from "./api/auth.ts";
+import { dashboardRoutes } from "./api/dashboard.ts";
 import { driverRoutes } from "./api/drivers.ts";
 import { maintenanceRoutes } from "./api/maintenance.ts";
 import { userRoutes } from "./api/users.ts";
@@ -64,6 +65,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   app.route("/api", assignmentRoutes());
   app.route("/api/maintenance", maintenanceRoutes());
   app.route("/api/work-orders", workOrderRoutes());
+  app.route("/api/dashboard", dashboardRoutes());
 
   // La SPA va al final: atrapa todo lo que no es de la API.
   if (isDirectory(config.frontendDist)) serveSpa(app, config.frontendDist);

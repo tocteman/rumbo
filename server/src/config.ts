@@ -9,6 +9,12 @@ export const REPO_DIR = path.resolve(import.meta.dirname, "../..");
 
 export type PasswordCost = { N: number; r: number; p: number };
 
+/**
+ * El costo de scrypt en producción. Con estos valores un hash tarda unos 60 ms en
+ * una laptop de desarrollo; los tests usan uno más bajo.
+ */
+export const PRODUCTION_PASSWORD_COST: PasswordCost = { N: 2 ** 15, r: 8, p: 1 };
+
 export type Config = {
   databasePath: string;
   sessionHours: number;
@@ -70,8 +76,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     frontendDist: fromRepo(vars.RUMBO_FRONTEND_DIST),
     deviceKey: vars.RUMBO_DEVICE_KEY,
     apiPort: vars.RUMBO_API_PORT,
-    // El costo de producción lo calibra la fase 2 (auth.ts); los tests lo bajan.
-    passwordCost: { N: 2 ** 15, r: 8, p: 1 },
+    passwordCost: PRODUCTION_PASSWORD_COST,
   };
 }
 

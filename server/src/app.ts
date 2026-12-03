@@ -2,28 +2,55 @@ import fs from "node:fs";
 import path from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type MiddlewareHandler } from "hono";
+import { authRoutes } from "./api/auth.ts";
+import { hashPassword, verifyPassword, type Passwords } from "./auth.ts";
 import { loadConfig, type Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
+import type { users } from "./db/schema.ts";
 import { NOT_FOUND, onError, onNotFound } from "./errors.ts";
 
 export interface AppOptions {
   config?: Config; // por omisión, loadConfig(process.env)
+  passwords?: Passwords; // { hash, verify }; por omisión, scrypt de auth.ts
 }
+
+/**
+ * Lo que cada petición encuentra en el contexto de Hono: la base, la config y las
+ * contraseñas de esta app, y el usuario que deja requireSession.
+ */
+export type AppEnv = {
+  Variables: {
+    db: Db;
+    config: Config;
+    passwords: Passwords;
+    user: typeof users.$inferSelect;
+  };
+};
 
 /**
  * La app de Hono, sin escuchar puertos: los tests la usan con `app.request()`.
  * Lo que vive en memoria se crea aquí dentro, nunca al importar un módulo, para
  * que dos apps no compartan nada.
  */
-export function createApp(_db: Db, options: AppOptions = {}): Hono {
+export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   const config = options.config ?? loadConfig(process.env);
-  const app = new Hono();
+  const passwords = options.passwords ?? { hash: hashPassword, verify: verifyPassword };
+  const app = new Hono<AppEnv>();
 
   app.onError(onError);
   app.notFound(onNotFound);
   app.use(redirectBareLocalhost(config.devHost));
+  // Los middlewares y las rutas leen de aquí lo que es de esta app: auth.ts no
+  // guarda nada global.
+  app.use(async (c, next) => {
+    c.set("db", db);
+    c.set("config", config);
+    c.set("passwords", passwords);
+    await next();
+  });
 
   app.get("/api/health", (c) => c.json({ status: "ok" }));
+  app.route("/api/auth", authRoutes());
 
   // La SPA va al final: atrapa todo lo que no es de la API.
   if (isDirectory(config.frontendDist)) serveSpa(app, config.frontendDist);
@@ -68,7 +95,7 @@ function isDirectory(dir: string): boolean {
  * En producción el mismo proceso sirve el frontend compilado. HEAD también:
  * algunos generadores de vistas previas de enlaces preguntan así primero.
  */
-function serveSpa(app: Hono, dist: string): void {
+function serveSpa(app: Hono<AppEnv>, dist: string): void {
   // Un archivo de /assets que no existe es un 404, no index.html.
   app.get("/assets/*", serveStatic({ root: dist }), (c) => c.json({ detail: NOT_FOUND }, 404));
   app.get(

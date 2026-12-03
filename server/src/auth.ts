@@ -2,12 +2,21 @@
 // token opaco en una cookie httpOnly; la sesión vive en la tabla `sessions`.
 
 import { randomBytes, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
+import { eq } from "drizzle-orm";
+import type { MiddlewareHandler } from "hono";
+import { getCookie } from "hono/cookie";
+import type { CookieOptions } from "hono/utils/cookie";
+import type { AppEnv } from "./app.ts";
 import { utcNow } from "./clock.ts";
 import { PRODUCTION_PASSWORD_COST, type Config, type PasswordCost } from "./config.ts";
 import type { Db } from "./db/index.ts";
-import { sessions } from "./db/schema.ts";
+import { sessions, users, type Role } from "./db/schema.ts";
+import { fail } from "./errors.ts";
 
 export const SESSION_COOKIE = "rumbo_session";
+
+// Lo que gestiona la flota: administradores y jefes de flota.
+export const FLEET_MANAGERS = ["admin", "fleet_manager"] as const;
 
 export type UserSession = typeof sessions.$inferSelect;
 
@@ -95,4 +104,57 @@ export function createSession(db: Db, userId: number, config: Config): UserSessi
     })
     .returning()
     .get();
+}
+
+/**
+ * Los atributos de la cookie de sesión, los mismos al crearla y al borrarla. Sin
+ * Max-Age ni Expires: dura lo que el navegador, y el vencimiento lo lleva el
+ * servidor.
+ */
+export function sessionCookie(config: Config): CookieOptions {
+  return { httpOnly: true, path: "/", sameSite: "Lax", secure: config.cookieSecure };
+}
+
+type User = typeof users.$inferSelect;
+
+/** El usuario como lo devuelve la API, sin el hash. */
+export function publicUser(user: User) {
+  return { id: user.id, name: user.name, email: user.email, role: user.role, active: user.active };
+}
+
+const INVALID_SESSION = "Sesión no válida o expirada";
+
+/**
+ * Exige una sesión viva de un usuario activo y la extiende: vence
+ * `config.sessionHours` después de la última consulta. Deja el usuario en
+ * `c.var.user`.
+ */
+export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const { db, config } = c.var;
+  const token = getCookie(c, SESSION_COOKIE);
+  if (!token) fail(401, INVALID_SESSION);
+  const now = utcNow();
+  const found = db
+    .select({ expires_at: sessions.expires_at, user: users })
+    .from(sessions)
+    .innerJoin(users, eq(users.id, sessions.user_id))
+    .where(eq(sessions.token, token))
+    .get();
+  if (!found || found.expires_at.getTime() <= now.getTime() || !found.user.active) {
+    fail(401, INVALID_SESSION);
+  }
+  db.update(sessions)
+    .set({ last_seen_at: now, expires_at: new Date(now.getTime() + config.sessionHours * HOUR_MS) })
+    .where(eq(sessions.token, token))
+    .run();
+  c.set("user", found.user);
+  await next();
+};
+
+/** Va después de requireSession: el usuario tiene que tener uno de estos roles. */
+export function requireRole(...roles: Role[]): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    if (!roles.includes(c.var.user.role)) fail(403, "No tiene permiso para esta acción");
+    await next();
+  };
 }

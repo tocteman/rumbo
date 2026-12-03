@@ -66,7 +66,8 @@ export interface Client {
  * Un cliente de la app sin red. La URL base es la del TestClient de Python; los
  * tests de la redirección pasan una URL absoluta y su propia cabecera Host.
  */
-export function makeClient(app: Hono, baseUrl = "http://testserver"): Client {
+// Hono<any>: sirve para la app de createApp y para las apps de juguete.
+export function makeClient(app: Hono<any>, baseUrl = "http://testserver"): Client {
   const cookies = new Map<string, string>();
 
   async function raw(method: string, target: string, opts: RequestOptions = {}): Promise<Response> {
@@ -245,7 +246,7 @@ type OnDutyOptions = { plate?: string; cedula?: string; base?: NewVehicle["base"
 type Fixtures = {
   config: Config;
   db: Db;
-  app: Hono;
+  app: Hono<any>;
   client: Client;
   newClient: () => Client;
   makeUser: (email?: string, fields?: Partial<NewUser>) => User;

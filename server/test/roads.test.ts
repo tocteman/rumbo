@@ -10,10 +10,7 @@ import {
   type Road,
 } from "../src/services/roads.ts";
 import { roundHalfEven } from "../src/round.ts";
-
-// Las ciudades de backend/app/services/trips.py. La fase 4 las exporta desde
-// src/services/trips.ts; hasta entonces, la lista va aquí.
-const CITIES = ["Azogues", "Cuenca", "Gualaceo", "Guayaquil", "Loja", "Machala", "Paute"];
+import { CITIES } from "../src/services/trips.ts";
 
 function mustRoad(origin: string, destination: string): Road {
   const found = road(origin, destination);

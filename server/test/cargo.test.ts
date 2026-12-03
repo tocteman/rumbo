@@ -1,10 +1,7 @@
 import { expect, test } from "vitest";
 import { createRng, type Rng } from "../src/random.ts";
 import { CAPACITY_KG, GOODS, pickCargo } from "../src/services/cargo.ts";
-
-// Las ciudades de backend/app/services/trips.py. La fase 4 las exporta desde
-// src/services/trips.ts; hasta entonces, la lista va aquí.
-const CITIES = ["Azogues", "Cuenca", "Gualaceo", "Guayaquil", "Loja", "Machala", "Paute"];
+import { CITIES } from "../src/services/trips.ts";
 
 /** Un Rng que devuelve, en orden, los números de la lista; los demás métodos salen de random(). */
 function fixedRng(numbers: number[]): Rng {

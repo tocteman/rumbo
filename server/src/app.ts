@@ -7,6 +7,7 @@ import { authRoutes } from "./api/auth.ts";
 import { dashboardRoutes } from "./api/dashboard.ts";
 import { driverRoutes } from "./api/drivers.ts";
 import { maintenanceRoutes } from "./api/maintenance.ts";
+import { tripRoutes } from "./api/trips.ts";
 import { userRoutes } from "./api/users.ts";
 import { vehicleRoutes } from "./api/vehicles.ts";
 import { workOrderRoutes } from "./api/work-orders.ts";
@@ -15,21 +16,24 @@ import { loadConfig, type Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
 import type { users } from "./db/schema.ts";
 import { NOT_FOUND, onError, onNotFound } from "./errors.ts";
+import { Broadcaster } from "./services/broadcast.ts";
 
 export interface AppOptions {
   config?: Config; // por omisión, loadConfig(process.env)
+  broadcaster?: Broadcaster; // el difusor del stream «En vivo»
   passwords?: Passwords; // { hash, verify }; por omisión, scrypt de auth.ts
 }
 
 /**
- * Lo que cada petición encuentra en el contexto de Hono: la base, la config y las
- * contraseñas de esta app, y el usuario que deja requireSession.
+ * Lo que cada petición encuentra en el contexto de Hono: la base, la config, las
+ * contraseñas y el difusor de esta app, y el usuario que deja requireSession.
  */
 export type AppEnv = {
   Variables: {
     db: Db;
     config: Config;
     passwords: Passwords;
+    broadcaster: Broadcaster;
     user: typeof users.$inferSelect;
   };
 };
@@ -42,6 +46,7 @@ export type AppEnv = {
 export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   const config = options.config ?? loadConfig(process.env);
   const passwords = options.passwords ?? { hash: hashPassword, verify: verifyPassword };
+  const broadcaster = options.broadcaster ?? new Broadcaster();
   const app = new Hono<AppEnv>();
 
   app.onError(onError);
@@ -53,6 +58,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
     c.set("db", db);
     c.set("config", config);
     c.set("passwords", passwords);
+    c.set("broadcaster", broadcaster);
     await next();
   });
 
@@ -65,6 +71,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   app.route("/api", assignmentRoutes());
   app.route("/api/maintenance", maintenanceRoutes());
   app.route("/api/work-orders", workOrderRoutes());
+  app.route("/api/trips", tripRoutes());
   app.route("/api/dashboard", dashboardRoutes());
 
   // La SPA va al final: atrapa todo lo que no es de la API.

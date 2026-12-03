@@ -9,6 +9,7 @@ import { addDays, localToday } from "../src/clock.ts";
 import { loadConfig, type Config } from "../src/config.ts";
 import { openDb, type Db } from "../src/db/index.ts";
 import { assignments, drivers, users, vehicles } from "../src/db/schema.ts";
+import { Broadcaster } from "../src/services/broadcast.ts";
 import { insertPlan, type MaintenancePlan, type PlanFields } from "../src/services/maintenance.ts";
 
 export const PASSWORD = "secreto123";
@@ -262,6 +263,7 @@ type OnDutyOptions = { plate?: string; cedula?: string; base?: NewVehicle["base"
 type Fixtures = {
   config: Config;
   db: Db;
+  broadcaster: Broadcaster;
   app: Hono<any>;
   client: Client;
   newClient: () => Client;
@@ -306,8 +308,14 @@ export const test = base.extend<Fixtures & WorkerFixtures>({
     }
   },
 
-  app: async ({ db, config }, use) => {
-    await use(createApp(db, { config }));
+  // El difusor de «En vivo» de la app, para suscribirse a él en los tests.
+  // oxlint-disable-next-line no-empty-pattern
+  broadcaster: async ({}, use) => {
+    await use(new Broadcaster());
+  },
+
+  app: async ({ db, config, broadcaster }, use) => {
+    await use(createApp(db, { config, broadcaster }));
   },
 
   client: async ({ app }, use) => {

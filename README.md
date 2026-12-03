@@ -19,7 +19,7 @@ Tecnología:
 ## Requisitos
 
 - [uv](https://docs.astral.sh/uv/) (instala Python 3.12 si hace falta)
-- Node.js 22 o superior (o 20.19+)
+- Node.js 24 o superior
 - `make` (opcional; abajo están los comandos sin `make`)
 
 ## Puesta en marcha

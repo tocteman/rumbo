@@ -2,6 +2,7 @@ import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
 import { ConfigError, loadConfig, readEnv, type Config } from "./config.ts";
 import { openDb } from "./db/index.ts";
+import { migrateDb } from "./db/migrate.ts";
 
 function readConfig(): Config {
   try {
@@ -17,6 +18,8 @@ function readConfig(): Config {
 
 const config = readConfig();
 const db = openDb(config.databasePath);
+// Aplica lo pendiente al arrancar, como hacía a mano alembic upgrade head.
+console.log(`==> Migraciones aplicadas: ${migrateDb(db)}`);
 const app = createApp(db, { config });
 
 serve({ fetch: app.fetch, hostname: "127.0.0.1", port: config.apiPort }, (info) => {

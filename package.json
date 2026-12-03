@@ -1,0 +1,9 @@
+{
+  "name": "rumbo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "npm ci --prefix frontend && cd backend && uv sync && uv run alembic upgrade head && uv run python -m app.seed",
+    "worktree": "node scripts/worktree.ts"
+  }
+}

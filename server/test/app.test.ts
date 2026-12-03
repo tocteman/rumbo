@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { describe, expect, inject, vi } from "vitest";
 import { z } from "zod";
 import { fail, onError, onNotFound, validate } from "../src/errors.ts";
-import { makeClient, TEST_CONFIG, test } from "./helpers.ts";
+import { DEVICE_HEADERS, makeClient, TEST_CONFIG, test } from "./helpers.ts";
 
 describe("GET /api/health", () => {
   test("answers ok without a session", async ({ client }) => {
@@ -217,9 +217,9 @@ describe("redirect of bare localhost", () => {
 
   test("does not redirect the GPS", async ({ client }) => {
     const res = await client.get("http://127.0.0.1:8000/api/telemetry/state", {
-      headers: { Host: "127.0.0.1:8000" },
+      headers: { Host: "127.0.0.1:8000", ...DEVICE_HEADERS },
     });
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(200);
   });
 
   test("does not redirect <carpeta>.localhost", async ({ client }) => {

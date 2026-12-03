@@ -29,6 +29,15 @@ export const TEST_CONFIG: Config = {
 
 export const DEVICE_HEADERS = { "X-Device-Key": TEST_CONFIG.deviceKey };
 
+/** El GPS saca el camión de donde está hacia `destination`, con la clave del equipo. */
+export function depart(client: Client, vehicleId: number, destination = "Guayaquil"): Promise<TestResponse> {
+  return client.post(
+    "/api/telemetry/departures",
+    { vehicle_id: vehicleId, destination },
+    { headers: DEVICE_HEADERS },
+  );
+}
+
 export type NewUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 export type NewVehicle = typeof vehicles.$inferInsert;

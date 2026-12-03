@@ -7,6 +7,7 @@ import { authRoutes } from "./api/auth.ts";
 import { dashboardRoutes } from "./api/dashboard.ts";
 import { driverRoutes } from "./api/drivers.ts";
 import { maintenanceRoutes } from "./api/maintenance.ts";
+import { telemetryRoutes } from "./api/telemetry.ts";
 import { tripRoutes } from "./api/trips.ts";
 import { userRoutes } from "./api/users.ts";
 import { vehicleRoutes } from "./api/vehicles.ts";
@@ -17,16 +18,19 @@ import type { Db } from "./db/index.ts";
 import type { users } from "./db/schema.ts";
 import { NOT_FOUND, onError, onNotFound } from "./errors.ts";
 import { Broadcaster } from "./services/broadcast.ts";
+import { SimulationControl } from "./services/simulation.ts";
 
 export interface AppOptions {
   config?: Config; // por omisión, loadConfig(process.env)
   broadcaster?: Broadcaster; // el difusor del stream «En vivo»
+  simulation?: SimulationControl; // la velocidad que pide el admin
   passwords?: Passwords; // { hash, verify }; por omisión, scrypt de auth.ts
 }
 
 /**
  * Lo que cada petición encuentra en el contexto de Hono: la base, la config, las
- * contraseñas y el difusor de esta app, y el usuario que deja requireSession.
+ * contraseñas, el difusor y la velocidad del simulador de esta app, y el usuario
+ * que deja requireSession.
  */
 export type AppEnv = {
   Variables: {
@@ -34,6 +38,7 @@ export type AppEnv = {
     config: Config;
     passwords: Passwords;
     broadcaster: Broadcaster;
+    simulation: SimulationControl;
     user: typeof users.$inferSelect;
   };
 };
@@ -47,6 +52,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   const config = options.config ?? loadConfig(process.env);
   const passwords = options.passwords ?? { hash: hashPassword, verify: verifyPassword };
   const broadcaster = options.broadcaster ?? new Broadcaster();
+  const simulation = options.simulation ?? new SimulationControl();
   const app = new Hono<AppEnv>();
 
   app.onError(onError);
@@ -59,6 +65,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
     c.set("config", config);
     c.set("passwords", passwords);
     c.set("broadcaster", broadcaster);
+    c.set("simulation", simulation);
     await next();
   });
 
@@ -73,6 +80,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   app.route("/api/work-orders", workOrderRoutes());
   app.route("/api/trips", tripRoutes());
   app.route("/api/dashboard", dashboardRoutes());
+  app.route("/api/telemetry", telemetryRoutes());
 
   // La SPA va al final: atrapa todo lo que no es de la API.
   if (isDirectory(config.frontendDist)) serveSpa(app, config.frontendDist);

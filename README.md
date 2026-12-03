@@ -42,10 +42,6 @@ contraseña de todos es `rumbo2026`:
 
 Si clonaste el repo en otra carpeta, el host es `<carpeta>.localhost`.
 
-Para trabajar en varias ramas a la vez, `make worktree name=<rama>` crea
-`../rumbo-<rama>` con su propia base y la deja lista; ahí `make dev` toma el par
-de puertos libre siguiente. Al fusionar la rama, `git worktree remove` la borra.
-
 Sin `make` (por ejemplo, en Windows):
 
 ```sh
@@ -60,6 +56,48 @@ cd frontend
 npm ci
 npm run dev
 ```
+
+## Trabajar en varias ramas
+
+Un *worktree* es una segunda carpeta del mismo repositorio, con otra rama sacada.
+Comparte la historia de git con la principal: un commit hecho en una se ve
+enseguida en la otra. Así tienes varias ramas abiertas a la vez sin cambiar de rama.
+
+```sh
+npm run worktree -- <rama>                 # crea (o reabre) ../rumbo-<rama>, instala, migra y siembra
+npm run worktree -- <rama> --base <otra>   # rama nueva desde <otra> en vez de main
+npm run worktree -- rm <rama>              # borra la carpeta y, si está fusionada, la rama
+```
+
+Los tres corren igual en Windows, macOS y Linux. El `--` es de npm: sin él, npm se
+queda con las opciones. Una `/` en la rama pasa a `-` en la carpeta:
+`feat/viajes` → `../rumbo-feat-viajes`. Usa minúsculas, números, `-` y `/`.
+
+Cada carpeta tiene lo suyo:
+
+- **Su base**, `backend/rumbo.db`: migra o borra datos sin afectar a las demás.
+- **Sus puertos:** `make dev` toma el primer par libre desde 8000 y 5173.
+- **Su host:** `http://rumbo-<rama>.localhost:<puerto>`. Las cookies se separan
+  por host y no por puerto: con hosts distintos, iniciar sesión en una carpeta no
+  te saca de otra.
+
+Al crearla, se copian los archivos ignorados que la app necesita (`.env` y
+parecidos) según `.worktreeinclude`.
+
+`make dev` pone la carpeta al día cada vez que arranca: instala el frontend si
+cambió su `package-lock.json` y aplica las migraciones pendientes. Nunca vuelve a
+sembrar: tus datos de prueba se quedan como los dejaste. Para datos frescos,
+`make seed`. Para datos de producción, entra a la carpeta y corre `make prod-db`.
+
+`rm` no borra una carpeta con cambios sin cometer ni una rama sin fusionar: te
+dice qué pasó y no hace nada más. Córrelo desde otra carpeta, no desde la que
+borras.
+
+En Windows, sin `make`, `npm run worktree` crea la carpeta y la deja lista igual
+(pide uv y Node). Para levantar la app ahí, usa los comandos de «Sin `make`».
+
+Otros arneses, como Claude Code (`claude --worktree`), crean sus worktrees en otra
+parte. Ahí corre `npm run setup` una vez.
 
 ## Simulador del GPS
 

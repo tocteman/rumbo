@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { assignments } from "../src/db/schema.ts";
-import { makeDriver, makeVehicle, test } from "./helpers.ts";
+import { createPlan, makeDriver, makeVehicle, test } from "./helpers.ts";
 
 test("me includes the role", async ({ client, login }) => {
   login(undefined, { role: "mechanic" });
@@ -41,6 +41,31 @@ test("mechanic can list vehicles", async ({ db, client, login }) => {
   login(undefined, { role: "mechanic" });
 
   expect((await client.get("/api/vehicles")).status).toBe(200);
+});
+
+test("mechanic cannot create maintenance plans", async ({ db, client, login }) => {
+  const vehicle = makeVehicle(db, VEHICLE);
+  login(undefined, { role: "mechanic" });
+
+  const res = await client.post(`/api/maintenance/vehicles/${vehicle.id}/plans`, { kind: "oil", interval_km: 5000 });
+
+  expect(res.status).toBe(403);
+});
+
+test("mechanic can register maintenance", async ({ db, client, login }) => {
+  const vehicle = makeVehicle(db, VEHICLE);
+  login(undefined, { role: "mechanic" });
+  const plan = createPlan(db, vehicle.id, { last_done_on: "2026-01-01", last_done_km: 85000 });
+
+  const res = await client.post("/api/maintenance/records", {
+    plan_id: plan.id,
+    performed_on: "2026-04-20",
+    odometer_km: 91000,
+    shop: "Taller interno",
+    cost_usd: 85,
+  });
+
+  expect(res.status).toBe(201);
 });
 
 // Escrituras de la flota que solo hacen el administrador y el jefe de flota. Los ids

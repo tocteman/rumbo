@@ -9,6 +9,7 @@ import { addDays, localToday } from "../src/clock.ts";
 import { loadConfig, type Config } from "../src/config.ts";
 import { openDb, type Db } from "../src/db/index.ts";
 import { assignments, drivers, users, vehicles } from "../src/db/schema.ts";
+import { insertPlan, type MaintenancePlan, type PlanFields } from "../src/services/maintenance.ts";
 
 export const PASSWORD = "secreto123";
 
@@ -236,6 +237,21 @@ export function makeDriver(db: Db, fields: Partial<NewDriver> = {}): Driver {
     })
     .returning()
     .get();
+}
+
+/**
+ * Un plan de mantenimiento, directo en la base, como `insert_plan` de los tests de
+ * Python: por omisión, cambio de aceite cada 5000 km, hecho el 2026-01-10 a 80000 km.
+ */
+export function createPlan(db: Db, vehicleId: number, plan: Partial<PlanFields> = {}): MaintenancePlan {
+  return insertPlan(db, vehicleId, {
+    kind: "oil",
+    interval_km: 5000,
+    interval_months: null,
+    last_done_on: "2026-01-10",
+    last_done_km: 80000,
+    ...plan,
+  });
 }
 
 // ---------------------------------------------------------------------------

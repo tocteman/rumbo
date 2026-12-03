@@ -5,6 +5,7 @@ import { Hono, type MiddlewareHandler } from "hono";
 import { assignmentRoutes } from "./api/assignments.ts";
 import { authRoutes } from "./api/auth.ts";
 import { driverRoutes } from "./api/drivers.ts";
+import { maintenanceRoutes } from "./api/maintenance.ts";
 import { userRoutes } from "./api/users.ts";
 import { vehicleRoutes } from "./api/vehicles.ts";
 import { hashPassword, verifyPassword, type Passwords } from "./auth.ts";
@@ -60,6 +61,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   app.route("/api/drivers", driverRoutes());
   // Los historiales de /api/vehicles/{id} y /api/drivers/{id}, y /api/assignments.
   app.route("/api", assignmentRoutes());
+  app.route("/api/maintenance", maintenanceRoutes());
 
   // La SPA va al final: atrapa todo lo que no es de la API.
   if (isDirectory(config.frontendDist)) serveSpa(app, config.frontendDist);

@@ -491,8 +491,9 @@ Agrega a `test/helpers.ts`, en este commit, el ayudante que la fase 2 anunció
   alguno es negativo; por vencer si `days_left <= 15` o `km_left <= 1000`; si no,
   `ok`. `today` es un parámetro: la ruta pasa `localToday()`.
 - `urgency`: `(orden del estado, days_left ?? 99999, km_left ?? 9999999)`, con
-  `overdue` = 0, `due_soon` = 1, `ok` = 2. Ojo: Python usa `or`, así que un
-  `days_left` de **0** también vale 99999. Copia eso, y fíjalo en un test.
+  `overdue` = 0, `due_soon` = 1, `ok` = 2. Python compara con `None`
+  (`if days == None`), así que solo un valor nulo vale 99999: un `days_left` de
+  **0** se queda en 0 y va antes que uno de 5. Copia eso, y fíjalo en un test.
 - La flota (`GET /plans`): excluye vehículos `retired`, calcula el estado en código,
   filtra por `status` (un valor desconocido da lista vacía, como hoy), ordena por
   `urgency` y pagina en memoria. Agrega `ORDER BY p.id` a la consulta para que los

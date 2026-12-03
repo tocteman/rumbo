@@ -119,9 +119,35 @@ simulador la lee de la misma variable.
 ## Tests y lint
 
 ```sh
-make test    # pytest y Vitest
-make lint    # ruff y oxlint
+make test      # pytest y Vitest
+make lint      # ruff y oxlint
+npm run check  # todo lo que corre la CI: tests y lint del frontend, de server/ y del backend
 ```
+
+`npm run check` no pide `make`: corre igual en Windows (con uv instalado).
+
+La integración continua (CI) corre en GitHub Actions en cada push y en cada pull
+request: `npm run check` en Linux, más la comprobación de que no falta ninguna
+migración (`.github/workflows/ci.yml`). Los tests de `server/` corren también en
+Windows y macOS. La CI avisa, pero no impide un push directo a `main`. Lo que impide
+subir algo roto es `make deploy`: corre `npm run check` antes de subir, y no sube si
+falla.
+
+Si el equipo pasa a fusionar con pull requests, se puede exigir en GitHub que el
+trabajo `check` esté en verde antes de fusionar (*Settings → Rules → Rulesets*,
+«Require status checks to pass»). Con esa regla, un push directo a `main` con una
+fusión hecha en local se rechaza: cambia la forma de trabajar del equipo.
+
+Los tests de `server/` vigilan que los datos demo sigan al día con el esquema:
+
+- **`every column has demo data`** (o `every table has demo data`) nombra la columna
+  o la tabla que quedó vacía después de sembrar. Dale datos en `server/src/seed.ts`,
+  o anótala en `NO_DEMO_DATA` (`server/test/seed-coverage.test.ts`) con el porqué.
+- **`the migrations match the schema`** dice «Falta una migración» y muestra el SQL
+  que falta: cambiaste `server/src/db/schema.ts` sin generar la migración. Corre
+  `npx drizzle-kit generate` en `server/` y comete lo que genere.
+- **La prueba de humo** (`server/test/smoke.test.ts`) entra con cada usuario demo y
+  abre cada ruta `GET` sin parámetros. Si una responde 5xx, dice cuál.
 
 ## Estructura
 
@@ -150,8 +176,8 @@ make build   # compila el frontend en frontend/dist
 make start   # http://rumbo.localhost:8000
 ```
 
-`make deploy` lo publica en <https://rumbo.167-233-243-251.sslip.io>: compila el
-frontend, copia el código al servidor, migra la base y reinicia el servicio y el
+`make deploy` lo publica en <https://rumbo.167-233-243-251.sslip.io>: corre
+`npm run check` (si falla, no sube nada), compila el frontend, copia el código al servidor, migra la base y reinicia el servicio y el
 simulador del GPS, que en el servidor corre a velocidad real (`rumbo-simulator`). Los
 archivos del servidor (sitio de Caddy y servicios systemd) están en `deploy/`. La clave
 del GPS se genera en el servidor la primera vez, en `/etc/rumbo.env`. La

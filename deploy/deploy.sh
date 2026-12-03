@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Despliega Rumbo en el servidor: compila el frontend aquí, copia el código a
-# /opt/rumbo, instala dependencias, migra la base y reinicia la app y el simulador del GPS.
+# Despliega Rumbo en el servidor: corre las pruebas y compila el frontend aquí, copia
+# el código a /opt/rumbo, instala dependencias, migra la base y reinicia la app y el
+# simulador del GPS. Si las pruebas fallan (npm run check), no sube nada.
 # La primera vez también crea el usuario y carga los datos de prueba.
 #
 #   make deploy            (o deploy/deploy.sh; SERVER=root@otra-ip para otro servidor)
@@ -17,6 +18,9 @@ git -C "$REPO" fetch -q origin main
 [ -z "$(git -C "$REPO" status --porcelain)" ] || no "hay cambios sin commit."
 [ "$(git -C "$REPO" rev-parse HEAD)" = "$(git -C "$REPO" rev-parse origin/main)" ] \
   || no "main no está igual a origin/main (falta push o pull)."
+
+echo "==> Tests, lint y deriva del esquema"
+(cd "$REPO" && npm run check) || no "las pruebas fallan."
 
 (cd "$REPO/frontend" && npm run build)
 

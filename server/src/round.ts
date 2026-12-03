@@ -19,6 +19,8 @@ export function roundHalfEven(x: number, decimals = 0): number {
   if (!/^50*$/.test(tail)) return rounded;
   // Empate exacto: toFixed se alejó del cero; si quedó impar, se vuelve al par.
   const scaled = Math.abs(rounded) * 10 ** decimals;
+  // scaled ya es un entero salvo por el error de la multiplicación: Math.round solo
+  // quita ese error, no decide ningún empate.
   const units = Math.round(scaled);
   if (units % 2 === 0) return rounded;
   const step = 1 / 10 ** decimals;

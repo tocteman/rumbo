@@ -35,6 +35,8 @@ export function addDays(day: string, n: number): string {
 
 /** Días de calendario de `from` a `to`; negativo si `to` es anterior. */
 export function daysBetween(from: string, to: string): number {
+  // La resta de dos medianoches UTC es un múltiplo exacto de un día: Math.round no
+  // redondea nada, solo deja el número como entero.
   return Math.round((dayToUtcMs(to) - dayToUtcMs(from)) / DAY_MS);
 }
 

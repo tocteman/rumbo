@@ -26,7 +26,7 @@ Tecnología:
 
 ```sh
 make setup   # instala dependencias, crea la base y carga los datos de prueba
-make dev     # levanta API (puerto 8000) y frontend (puerto 5173)
+make dev     # levanta API (puerto 8000) y frontend (puerto 5173), o el par libre siguiente
 ```
 
 Abre <http://rumbo.localhost:5173> e ingresa con uno de los usuarios demo; la
@@ -42,6 +42,10 @@ contraseña de todos es `rumbo2026`:
 
 Si clonaste el repo en otra carpeta, el host es `<carpeta>.localhost`.
 
+Para trabajar en varias ramas a la vez, `make worktree name=<rama>` crea
+`../rumbo-<rama>` con su propia base y la deja lista; ahí `make dev` toma el par
+de puertos libre siguiente. Al fusionar la rama, `git worktree remove` la borra.
+
 Sin `make` (por ejemplo, en Windows):
 
 ```sh
@@ -53,7 +57,7 @@ uv run uvicorn app.main:app --reload --port 8000
 
 # en otra terminal
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -115,3 +119,7 @@ archivos del servidor (sitio de Caddy y servicios systemd) están en `deploy/`. 
 del GPS se genera en el servidor la primera vez, en `/etc/rumbo.env`. La
 base vive en `/var/lib/rumbo/rumbo.db`; los datos de prueba se cargan solo la
 primera vez.
+
+Con acceso SSH al servidor, `make prod-db` trae una copia de esa base a
+`backend/rumbo.db` y la migra a la rama actual; la base que había queda al lado,
+como `backend/rumbo-antes-<fecha>.db`. Se ingresa con los usuarios de producción.

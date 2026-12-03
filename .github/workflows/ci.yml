@@ -32,17 +32,10 @@ jobs:
             frontend/package-lock.json
             server/package-lock.json
 
-      # uv lee la versión de Python de backend/.python-version y la instala.
-      # Se va con el backend en Python (migración, fase 6).
-      # setup-uv dejó de publicar etiquetas de versión mayor (@v10): se fija la exacta.
-      - name: Instalar uv
-        uses: astral-sh/setup-uv@v10.4.1
-
       - name: Instalar dependencias
         run: |
           npm ci --prefix frontend
           npm ci --prefix server
-          cd backend && uv sync --frozen
 
       - name: Tests y lint (npm run check)
         run: npm run check

@@ -7,11 +7,11 @@ Wants=rumbo.service
 Type=simple
 User=rumbo
 Group=rumbo
-WorkingDirectory=/opt/rumbo/backend
+WorkingDirectory=/opt/rumbo/server
 # RUMBO_DEVICE_KEY: la clave con la que el «GPS» le habla a la API. La genera deploy.sh.
 EnvironmentFile=/etc/rumbo.env
 # A velocidad real: los camiones salen de 05:00 a 19:00, hora de Ecuador.
-ExecStart=/opt/rumbo/backend/.venv/bin/python -m app.simulator --url http://127.0.0.1:8083 --speed 1
+ExecStart=/usr/bin/node src/simulator.ts --url http://127.0.0.1:8083 --speed 1
 Restart=always
 RestartSec=10
 MemoryMax=128M

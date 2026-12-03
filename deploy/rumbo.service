@@ -6,12 +6,14 @@ After=network.target
 Type=simple
 User=rumbo
 Group=rumbo
-WorkingDirectory=/opt/rumbo/backend
+WorkingDirectory=/opt/rumbo/server
 Environment=RUMBO_DATABASE_PATH=/var/lib/rumbo/rumbo.db
 Environment=RUMBO_COOKIE_SECURE=true
+Environment=RUMBO_API_PORT=8083
+Environment=RUMBO_FRONTEND_DIST=/opt/rumbo/frontend/dist
 # RUMBO_DEVICE_KEY, la clave del GPS (ver rumbo-simulator.service). La genera deploy.sh.
 EnvironmentFile=/etc/rumbo.env
-ExecStart=/opt/rumbo/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8083
+ExecStart=/usr/bin/node src/server.ts
 Restart=on-failure
 RestartSec=5
 MemoryMax=256M

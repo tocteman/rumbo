@@ -10,6 +10,7 @@ import { loadConfig, type Config } from "../src/config.ts";
 import { openDb, type Db } from "../src/db/index.ts";
 import { assignments, drivers, users, vehicles } from "../src/db/schema.ts";
 import { Broadcaster } from "../src/services/broadcast.ts";
+import { ApiError, type Api } from "../src/simulator.ts";
 import { insertPlan, type MaintenancePlan, type PlanFields } from "../src/services/maintenance.ts";
 
 export const PASSWORD = "secreto123";
@@ -36,6 +37,25 @@ export function depart(client: Client, vehicleId: number, destination = "Guayaqu
     { vehicle_id: vehicleId, destination },
     { headers: DEVICE_HEADERS },
   );
+}
+
+/**
+ * El simulador hablando con la app sin red, como el GPS: la clave del equipo, 4xx y
+ * 5xx como `ApiError`, y `null` si no hay cuerpo.
+ */
+export function inProcessApi(app: Hono<any>): Api {
+  return {
+    async call(method, path, payload) {
+      const res = await app.request(`http://testserver/api/telemetry${path}`, {
+        method,
+        headers: { ...DEVICE_HEADERS, "Content-Type": "application/json" },
+        body: payload === undefined ? undefined : JSON.stringify(payload),
+      });
+      const text = await res.text();
+      if (res.status >= 400) throw new ApiError(res.status, JSON.parse(text).detail ?? "");
+      return text === "" ? null : JSON.parse(text);
+    },
+  };
 }
 
 export type NewUser = typeof users.$inferInsert;

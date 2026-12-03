@@ -10,6 +10,7 @@
     "start": "node src/server.ts",
     "migrate": "node src/db/migrate.ts",
     "seed": "node src/seed.ts",
+    "simulate": "node src/simulator.ts",
     "db:generate": "drizzle-kit generate",
     "test": "vitest run",
     "lint": "tsc --noEmit && oxlint"

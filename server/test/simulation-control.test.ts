@@ -4,7 +4,7 @@ import { SimulationControl } from "../src/services/simulation.ts";
 import { atUtc, DEVICE_HEADERS, makeClient, test } from "./helpers.ts";
 
 // test_the_simulator_asks_for_the_speed y test_the_simulator_keeps_its_speed_if_the_api_refuses
-// prueban el simulador: van con él, en la fase 5.
+// prueban el simulador: están en simulator.test.ts.
 
 const NOW = new Date("2026-12-04T15:00:00Z");
 const MINUTE_MS = 60 * 1000;

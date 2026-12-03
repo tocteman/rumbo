@@ -1,4 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "oxc", "vitest"]
+  "plugins": ["typescript", "oxc", "vitest"],
+  "rules": {
+    "vitest/no-standalone-expect": ["warn", { "additionalTestBlockFunctions": ["test"] }]
+  }
 }

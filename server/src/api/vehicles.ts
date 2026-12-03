@@ -2,10 +2,12 @@ import { and, asc, count, desc, eq, ne, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
 import type { AppEnv } from "../app.ts";
 import { FLEET_MANAGERS, requireRole, requireSession } from "../auth.ts";
+import { localToday } from "../clock.ts";
 import { odometer_readings, vehicles } from "../db/schema.ts";
 import { matchesAny } from "../db/search.ts";
 import { fail, validate } from "../errors.ts";
 import { odometerReadingIn, vehicleCreate, vehicleListQuery, vehicleParam, vehicleUpdate } from "../schemas/vehicles.ts";
+import { closeCurrentAssignment } from "../services/assignments.ts";
 import { readingOut, recordReading } from "../services/odometer.ts";
 import { getVehicleOr404, vehicleOut } from "../services/vehicles.ts";
 
@@ -64,7 +66,10 @@ export function vehicleRoutes(): Hono<AppEnv> {
     const vehicle = db.transaction((tx) => {
       const found = getVehicleOr404(tx, vehicleId);
       if (Object.keys(changes).length === 0) return found;
-      return tx.update(vehicles).set(changes).where(eq(vehicles.id, vehicleId)).returning().get() ?? found;
+      const updated = tx.update(vehicles).set(changes).where(eq(vehicles.id, vehicleId)).returning().get() ?? found;
+      // Un vehículo dado de baja se queda sin conductor (plan §8.23).
+      if (changes.status === "retired") closeCurrentAssignment(tx, { vehicleId }, localToday());
+      return updated;
     });
     return c.json(vehicleOut(vehicle));
   });

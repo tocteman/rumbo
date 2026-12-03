@@ -1,5 +1,7 @@
+import { eq } from "drizzle-orm";
 import { describe, expect } from "vitest";
 import { localToday } from "../src/clock.ts";
+import { assignments } from "../src/db/schema.ts";
 import { atEcuador, atUtc, makeVehicle, test, type TestResponse } from "./helpers.ts";
 
 const VEHICLE = {
@@ -247,6 +249,7 @@ test.for([
   ["PATCH", "/api/vehicles/999", {}],
   ["GET", "/api/vehicles/999/odometer", undefined],
   ["POST", "/api/vehicles/999/odometer", { reading_km: 1 }],
+  ["GET", "/api/vehicles/999/assignments", undefined],
 ] as const)("unknown vehicle is 404: %s %s", async ([method, path, json], { client, login }) => {
   login();
   const res = await client.request(method, path, { json });
@@ -530,6 +533,18 @@ test("a backdated reading is kept but does not change the odometer", async ({ cl
   expect((await client.get(`/api/vehicles/${vehicleId}`)).body.odometer_km).toBe(5000);
 });
 
+// Plan §8.23. En Python era un xfail.
+test("retiring a vehicle ends its assignment today", async ({ db, client, login, onDuty }) => {
+  login();
+  const { vehicle } = onDuty();
+
+  const res = await client.patch(`/api/vehicles/${vehicle.id}`, { status: "retired" });
+
+  expect(res.status).toBe(200);
+  const [assignment] = db.select().from(assignments).where(eq(assignments.vehicle_id, vehicle.id)).all();
+  expect(assignment?.ends_on).toBe(localToday());
+});
+
 // ---------------------------------------------------------------------------
 // Nuevos
 
@@ -656,4 +671,40 @@ test("a vehicle can be created retired", async ({ client, login }) => {
 
   expect(res.status).toBe(201);
   expect(res.body.status).toBe("retired");
+});
+
+describe("retiring a vehicle closes its assignment (plan §8.23)", () => {
+  test("with the date of Ecuador at 22:30", async ({ db, client, login, onDuty }) => {
+    // 22:30 del 2 de diciembre en Ecuador; en UTC ya es el 3.
+    atEcuador("2026-12-02T22:30");
+    login();
+    const { vehicle } = onDuty();
+
+    await client.patch(`/api/vehicles/${vehicle.id}`, { status: "retired" });
+
+    const [assignment] = db.select().from(assignments).where(eq(assignments.vehicle_id, vehicle.id)).all();
+    expect(assignment?.ends_on).toBe("2026-12-02");
+  });
+
+  test("an assignment that starts after today ends the day it starts", async ({ db, client, login, onDuty }) => {
+    atEcuador("2026-12-02T10:00");
+    login();
+    const { vehicle } = onDuty();
+    db.update(assignments).set({ starts_on: "2026-12-10" }).where(eq(assignments.vehicle_id, vehicle.id)).run();
+
+    await client.patch(`/api/vehicles/${vehicle.id}`, { status: "retired" });
+
+    const [assignment] = db.select().from(assignments).where(eq(assignments.vehicle_id, vehicle.id)).all();
+    expect(assignment?.ends_on).toBe("2026-12-10");
+  });
+
+  test("another status keeps the driver", async ({ db, client, login, onDuty }) => {
+    login();
+    const { vehicle } = onDuty();
+
+    await client.patch(`/api/vehicles/${vehicle.id}`, { status: "in_shop" });
+
+    const [assignment] = db.select().from(assignments).where(eq(assignments.vehicle_id, vehicle.id)).all();
+    expect(assignment?.ends_on).toBeNull();
+  });
 });

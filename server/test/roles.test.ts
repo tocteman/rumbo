@@ -1,5 +1,6 @@
 import { expect } from "vitest";
-import { makeVehicle, test } from "./helpers.ts";
+import { assignments } from "../src/db/schema.ts";
+import { makeDriver, makeVehicle, test } from "./helpers.ts";
 
 test("me includes the role", async ({ client, login }) => {
   login(undefined, { role: "mechanic" });
@@ -40,4 +41,66 @@ test("mechanic can list vehicles", async ({ db, client, login }) => {
   login(undefined, { role: "mechanic" });
 
   expect((await client.get("/api/vehicles")).status).toBe(200);
+});
+
+// Escrituras de la flota que solo hacen el administrador y el jefe de flota. Los ids
+// no existen y los cuerpos son inválidos: el rol se comprueba antes que la ruta y el
+// cuerpo.
+const FLEET_WRITES = [
+  ["POST", "/api/vehicles", { plate: "x" }],
+  ["POST", "/api/vehicles/999/odometer", { reading_km: -1 }],
+  ["POST", "/api/drivers", { cedula: "x" }],
+  ["PATCH", "/api/drivers/999", { cedula: "x" }],
+  ["POST", "/api/assignments", { driver_id: "x" }],
+  ["POST", "/api/assignments/999/end", { ends_on: "x" }],
+] as const;
+
+test.for(FLEET_WRITES)("a mechanic cannot write to the fleet: %s %s", async ([method, path, json], { client, login }) => {
+  login(undefined, { role: "mechanic" });
+
+  const res = await client.request(method, path, { json });
+
+  expect(res.status).toBe(403);
+  expect(res.body).toEqual({ detail: "No tiene permiso para esta acción" });
+});
+
+test.for([
+  ...FLEET_WRITES,
+  ["GET", "/api/vehicles/abc", undefined],
+  ["PATCH", "/api/vehicles/abc", { plate: "x" }],
+  ["GET", "/api/drivers", undefined],
+  ["GET", "/api/drivers/abc/assignments", undefined],
+  ["GET", "/api/vehicles/1/odometer", undefined],
+] as const)("the session is checked before anything else: %s %s", async ([method, path, json], { client }) => {
+  const res = await client.request(method, path, { json });
+
+  expect(res.status).toBe(401);
+  expect(res.body).toEqual({ detail: "Sesión no válida o expirada" });
+});
+
+test("a mechanic can read the fleet", async ({ db, client, login }) => {
+  const vehicle = makeVehicle(db, VEHICLE);
+  const driver = makeDriver(db, { license_type: "E", license_expires_on: "2030-01-01", base: "Guayaquil" });
+  db.insert(assignments).values({ driver_id: driver.id, vehicle_id: vehicle.id, starts_on: "2026-08-01" }).run();
+  login(undefined, { role: "mechanic" });
+
+  for (const path of [
+    `/api/vehicles/${vehicle.id}`,
+    `/api/vehicles/${vehicle.id}/odometer`,
+    `/api/vehicles/${vehicle.id}/assignments`,
+    "/api/drivers",
+    `/api/drivers/${driver.id}`,
+    `/api/drivers/${driver.id}/assignments`,
+  ]) {
+    expect({ path, status: (await client.get(path)).status }).toEqual({ path, status: 200 });
+  }
+});
+
+// Plan §8.2: editar un vehículo también es una escritura de la flota.
+test("a mechanic cannot edit an unknown vehicle either", async ({ client, login }) => {
+  login(undefined, { role: "mechanic" });
+
+  const res = await client.patch("/api/vehicles/999", { plate: "x" });
+
+  expect(res.status).toBe(403);
 });

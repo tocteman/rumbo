@@ -86,7 +86,7 @@ function branchExists(main: string, ref: string): boolean {
 }
 
 function printReady(dir: string): void {
-  console.log(`==> Listo: cd ${dir} && make dev`);
+  console.log(`==> Listo: cd ${dir} && npm run dev`);
 }
 
 function create(branch: string, base: string): number {
@@ -197,21 +197,26 @@ function usage(): number {
 }
 
 function cli(argv: string[]): number {
-  if (argv[0] === "rm") return argv.length === 2 && !argv[1].startsWith("-") ? remove(argv[1]) : usage();
+  if (argv[0] === "rm") {
+    const branch = argv[1];
+    return argv.length === 2 && branch && !branch.startsWith("-") ? remove(branch) : usage();
+  }
 
   let base = process.env.BASE || "main";
   const rest: string[] = [];
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--base") {
-      if (!argv[i + 1]) return usage();
-      base = argv[++i];
-    } else if (argv[i].startsWith("-")) {
+    const arg = argv[i]!;
+    if (arg === "--base") {
+      const next = argv[++i];
+      if (!next) return usage();
+      base = next;
+    } else if (arg.startsWith("-")) {
       return usage();
     } else {
-      rest.push(argv[i]);
+      rest.push(arg);
     }
   }
-  return rest.length === 1 ? create(rest[0], base) : usage();
+  return rest.length === 1 ? create(rest[0]!, base) : usage();
 }
 
 process.exit(cli(process.argv.slice(2)));

@@ -68,20 +68,7 @@ deploy:
 prod-db:
 	deploy/prod-db.sh
 
-# Una rama en su propia carpeta, al lado de la principal: ../rumbo-<rama>, lista
-# para make dev (su propia base y, al correr, sus propios puertos). Con prod=1,
-# con una copia de la base de producción en vez de los datos de prueba.
-#   make worktree name=viajes [prod=1]
-# Al fusionar la rama, se borra con git worktree remove y git branch -d.
+# Antes era make worktree name=<rama>; ahora es un script de Node, que corre
+# también en Windows sin make.
 worktree:
-	@test -n "$(name)" || { echo "Uso: make worktree name=<rama> [prod=1]" >&2; exit 1; }
-	@main=$$(dirname "$$(git rev-parse --path-format=absolute --git-common-dir)"); \
-	dir="$$main-$(name)"; \
-	if git show-ref --verify --quiet refs/heads/$(name); then \
-	  git worktree add "$$dir" $(name); \
-	else \
-	  git worktree add "$$dir" -b $(name) main; \
-	fi && \
-	$(MAKE) --no-print-directory -C "$$dir" setup && \
-	{ [ -z "$(prod)" ] || $(MAKE) --no-print-directory -C "$$dir" prod-db; } && \
-	echo "==> Listo: cd $$dir && make dev"
+	@echo "Ahora es: npm run worktree -- <rama>  (y npm run worktree -- rm <rama>)" >&2; exit 1

@@ -79,7 +79,9 @@ export function telemetryRoutes(): Hono<AppEnv> {
       return depart(tx, vehicle, data.destination, createRng(Date.now()));
     });
     const row = loadLiveTrip(db, trip.id);
-    const view = tripView(db, row);
+    // La vista del instante de la salida: con la hora de después, los milisegundos
+    // que tardó la respuesta ya movían el camión de la ciudad de origen.
+    const view = tripView(db, row, trip.departed_at);
     broadcaster.publish("event", eventView(event, trip, row.plate));
     broadcaster.publish("trip", view);
     return c.json(view, 201);

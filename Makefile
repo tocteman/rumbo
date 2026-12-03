@@ -16,9 +16,21 @@ api:
 web:
 	cd frontend && npm run dev
 
+# Antes de arrancar, pone la carpeta al día: instala el frontend si cambió su
+# lockfile y aplica las migraciones pendientes. Nunca vuelve a sembrar: los datos
+# de prueba se quedan como los dejaste (make seed los rehace). El backend no
+# necesita la comprobación del lockfile: uv run sincroniza con uv.lock solo.
 # Toma el primer par libre desde 8000 y 5173: otra copia del repo (un clon o un
 # worktree) puede estar corriendo ya en esos puertos.
 dev:
+	@if [ ! -e frontend/node_modules/.package-lock.json ]; then \
+	  echo "==> Instalando el frontend: falta frontend/node_modules"; \
+	  cd frontend && npm ci; \
+	elif [ frontend/package-lock.json -nt frontend/node_modules/.package-lock.json ]; then \
+	  echo "==> Instalando el frontend: cambió frontend/package-lock.json"; \
+	  cd frontend && npm ci; \
+	fi
+	@cd backend && uv run alembic upgrade head
 	@set -- $$(uv run --no-project python scripts/free_ports.py $(API_PORT) $(WEB_PORT)) || exit 1; \
 	echo "==> Rumbo en http://$(notdir $(CURDIR)).localhost:$$2 (API en el puerto $$1)"; \
 	trap 'kill 0' INT TERM EXIT; \
@@ -56,20 +68,7 @@ deploy:
 prod-db:
 	deploy/prod-db.sh
 
-# Una rama en su propia carpeta, al lado de la principal: ../rumbo-<rama>, lista
-# para make dev (su propia base y, al correr, sus propios puertos). Con prod=1,
-# con una copia de la base de producción en vez de los datos de prueba.
-#   make worktree name=viajes [prod=1]
-# Al fusionar la rama, se borra con git worktree remove y git branch -d.
+# Antes era make worktree name=<rama>; ahora es un script de Node, que corre
+# también en Windows sin make.
 worktree:
-	@test -n "$(name)" || { echo "Uso: make worktree name=<rama> [prod=1]" >&2; exit 1; }
-	@main=$$(dirname "$$(git rev-parse --path-format=absolute --git-common-dir)"); \
-	dir="$$main-$(name)"; \
-	if git show-ref --verify --quiet refs/heads/$(name); then \
-	  git worktree add "$$dir" $(name); \
-	else \
-	  git worktree add "$$dir" -b $(name) main; \
-	fi && \
-	$(MAKE) --no-print-directory -C "$$dir" setup && \
-	{ [ -z "$(prod)" ] || $(MAKE) --no-print-directory -C "$$dir" prod-db; } && \
-	echo "==> Listo: cd $$dir && make dev"
+	@echo "Ahora es: npm run worktree -- <rama>  (y npm run worktree -- rm <rama>)" >&2; exit 1

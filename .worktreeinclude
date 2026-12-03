@@ -1,4 +1,4 @@
-# Archivos ignorados por git que se copian a cada carpeta nueva de scripts/worktree
+# Archivos ignorados por git que se copian a cada carpeta nueva de npm run worktree
 # (y a los worktrees de Claude Code). Mismo formato que .gitignore.
 .env
 .env.*

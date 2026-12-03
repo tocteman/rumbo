@@ -24,6 +24,33 @@ PASSWORD = "secreto123"
 auth_module._hasher = PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1)
 
 
+@pytest.fixture
+def frozen_at():
+    """Congela el reloj en un instante UTC, por ejemplo "2026-03-01T02:30:00Z".
+
+    Con un destino en ZoneInfo, time-machine también cambia la zona del proceso (TZ y
+    time.tzset): date.today() da la fecha UTC, como en un servidor en UTC.
+    """
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    import time_machine
+
+    travellers = []
+
+    def _frozen_at(iso_utc: str) -> datetime:
+        moment = datetime.fromisoformat(iso_utc.replace("Z", "+00:00"))
+        moment = moment.astimezone(ZoneInfo("UTC"))
+        traveller = time_machine.travel(moment, tick=False)
+        traveller.start()
+        travellers.append(traveller)
+        return moment
+
+    yield _frozen_at
+    for traveller in reversed(travellers):
+        traveller.stop()
+
+
 @pytest.fixture(autouse=True)
 def fresh_db():
     Base.metadata.drop_all(engine)

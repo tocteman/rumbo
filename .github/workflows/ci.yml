@@ -1,0 +1,87 @@
+# Las pruebas en cada push y en cada pull request: lo mismo que npm run check, más la
+# deriva del esquema del lado de git. No usa secretos: corre también en los pull
+# requests que llegan desde un fork.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Un push nuevo a la misma rama cancela la corrida vieja.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Tests, lint y deriva
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sacar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            server/package-lock.json
+
+      # uv lee la versión de Python de backend/.python-version y la instala.
+      # Se va con el backend en Python (migración, fase 6).
+      # setup-uv dejó de publicar etiquetas de versión mayor (@v10): se fija la exacta.
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v10.4.1
+
+      - name: Instalar dependencias
+        run: |
+          npm ci --prefix frontend
+          npm ci --prefix server
+          cd backend && uv sync --frozen
+
+      - name: Tests y lint (npm run check)
+        run: npm run check
+
+      # git diff no ve los archivos nuevos, y una migración que falta es justo un
+      # archivo nuevo: por eso también git status. Sin terminal, por si drizzle-kit
+      # pregunta si una columna se renombró.
+      - name: Deriva del esquema, del lado de git
+        timeout-minutes: 5
+        run: |
+          (cd server && npx drizzle-kit generate < /dev/null)
+          if ! git diff --exit-code -- server/drizzle || [ -n "$(git status --porcelain -- server/drizzle)" ]; then
+            git status --porcelain -- server/drizzle
+            echo "::error::Falta una migración: corre npx drizzle-kit generate en server/ y comete el resultado"
+            exit 1
+          fi
+
+  # Donde se notan los problemas de cada sistema: una base abierta que Windows no
+  # deja borrar, rutas con \, la carpeta temporal. Solo server/, para que sea rápido.
+  server-os:
+    name: Tests de server/ en ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Sacar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci --prefix server
+
+      - name: Tests
+        run: npm --prefix server test

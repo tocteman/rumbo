@@ -20,3 +20,6 @@ function sqlFold(value: SQLInputValue): string | null {
   if (value instanceof Uint8Array) return null;
   return fold(String(value));
 }
+
+/** La conexión dentro de `db.transaction((tx) => …)`. */
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];

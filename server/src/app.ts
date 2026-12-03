@@ -4,6 +4,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type MiddlewareHandler } from "hono";
 import { authRoutes } from "./api/auth.ts";
 import { userRoutes } from "./api/users.ts";
+import { vehicleRoutes } from "./api/vehicles.ts";
 import { hashPassword, verifyPassword, type Passwords } from "./auth.ts";
 import { loadConfig, type Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
@@ -53,6 +54,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   app.get("/api/health", (c) => c.json({ status: "ok" }));
   app.route("/api/auth", authRoutes());
   app.route("/api/users", userRoutes());
+  app.route("/api/vehicles", vehicleRoutes());
 
   // La SPA va al final: atrapa todo lo que no es de la API.
   if (isDirectory(config.frontendDist)) serveSpa(app, config.frontendDist);

@@ -5,10 +5,11 @@ import type { Hono } from "hono";
 import { inject, test as base, vi } from "vitest";
 import { createApp } from "../src/app.ts";
 import { createSession, hashPassword, SESSION_COOKIE } from "../src/auth.ts";
-import { addDays, localToday } from "../src/clock.ts";
+import { addDays, localToday, utcNow } from "../src/clock.ts";
 import { loadConfig, type Config } from "../src/config.ts";
 import { openDb, type Db } from "../src/db/index.ts";
 import { assignments, drivers, users, vehicles } from "../src/db/schema.ts";
+import { seedDemo } from "../src/seed.ts";
 import { Broadcaster } from "../src/services/broadcast.ts";
 import { ApiError, type Api } from "../src/simulator.ts";
 import { insertPlan, type MaintenancePlan, type PlanFields } from "../src/services/maintenance.ts";
@@ -285,6 +286,90 @@ export function createPlan(db: Db, vehicleId: number, plan: Partial<PlanFields> 
 }
 
 // ---------------------------------------------------------------------------
+// Las bases
+
+/** Una copia nueva de `template` en la carpeta de la corrida, abierta. */
+function openCopy(template: string): Db {
+  const file = path.join(inject("testDir"), `${randomUUID()}.db`);
+  fs.copyFileSync(template, file);
+  return openDb(file);
+}
+
+/** Cierra la base y borra su archivo. En Windows, una base abierta no se puede borrar. */
+export function dropDb(db: Db): void {
+  const file = db.$client.location();
+  db.$client.close();
+  if (file) fs.rmSync(file, { force: true });
+}
+
+/**
+ * Una copia nueva de la base con los datos demo, la misma que deja `npm run setup`.
+ * La plantilla sembrada se construye la primera vez que un test la pide. Quien la
+ * pide la cierra con `dropDb`.
+ */
+export async function seededDb(): Promise<Db> {
+  return openCopy(await seededTemplate());
+}
+
+// Cada archivo de tests carga este módulo de nuevo: la promesa evita esperar dos
+// veces en un archivo, y `seeded.db` en la carpeta de la corrida sirve entre archivos.
+let seeded: Promise<string> | undefined;
+
+function seededTemplate(): Promise<string> {
+  seeded ??= waitForSeededTemplate();
+  return seeded;
+}
+
+/**
+ * Varios archivos de tests corren a la vez, en procesos distintos. El primero que
+ * crea `seeded.lock` construye la plantilla; los demás esperan a que aparezca
+ * `seeded.db`. Si el que la construía falla, suelta el candado y otro lo intenta.
+ */
+async function waitForSeededTemplate(): Promise<string> {
+  const file = path.join(inject("testDir"), "seeded.db");
+  const lock = path.join(inject("testDir"), "seeded.lock");
+  const deadline = Date.now() + 60_000;
+  while (!fs.existsSync(file)) {
+    if (takeLock(lock)) {
+      try {
+        if (!fs.existsSync(file)) await buildSeededTemplate(file);
+      } finally {
+        fs.rmSync(lock, { force: true });
+      }
+    } else if (Date.now() > deadline) {
+      throw new Error("La plantilla sembrada no apareció en 60 segundos");
+    } else {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  }
+  return file;
+}
+
+function takeLock(lock: string): boolean {
+  try {
+    fs.closeSync(fs.openSync(lock, "wx"));
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
+  }
+}
+
+// Se siembra en un nombre propio y se renombra al final: nadie ve una plantilla a
+// medias. El seed corre como función, con la hora real.
+async function buildSeededTemplate(file: string): Promise<void> {
+  const own = path.join(inject("testDir"), `seeded-${process.pid}-${randomUUID()}.db`);
+  fs.copyFileSync(inject("templateDb"), own);
+  const db = openDb(own);
+  try {
+    await seedDemo(db, { today: localToday(), now: utcNow() });
+  } finally {
+    db.$client.close();
+  }
+  fs.renameSync(own, file);
+}
+
+// ---------------------------------------------------------------------------
 // El test con fixtures
 
 type OnDutyOptions = { plate?: string; cedula?: string; base?: NewVehicle["base"] };
@@ -326,14 +411,11 @@ export const test = base.extend<Fixtures & WorkerFixtures>({
   // dos tests nunca comparten base.
   // oxlint-disable-next-line no-empty-pattern
   db: async ({}, use) => {
-    const file = path.join(inject("testDir"), `${randomUUID()}.db`);
-    fs.copyFileSync(inject("templateDb"), file);
-    const db = openDb(file);
+    const db = openCopy(inject("templateDb"));
     try {
       await use(db);
     } finally {
-      db.$client.close();
-      fs.rmSync(file, { force: true });
+      dropDb(db);
     }
   },
 

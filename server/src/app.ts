@@ -17,6 +17,7 @@ import { tripRoutes } from "./api/trips.ts";
 import { userRoutes } from "./api/users.ts";
 import { vehicleRoutes } from "./api/vehicles.ts";
 import { workOrderRoutes } from "./api/work-orders.ts";
+import { weeklyReportRoutes } from "./api/weekly-report.ts";
 import { hashPassword, verifyPassword, type Passwords } from "./auth.ts";
 import { loadConfig, type Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
@@ -85,6 +86,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   app.route("/api/maintenance", maintenanceRoutes());
   app.route("/api/ocr", ocrRoutes());
   app.route("/api/work-orders", workOrderRoutes());
+  app.route("/api/weekly-report", weeklyReportRoutes());
   app.route("/api/trips", tripRoutes());
   app.route("/api/dashboard", dashboardRoutes());
   app.route("/api/fleet", fleetRoutes());

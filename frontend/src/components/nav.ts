@@ -41,7 +41,10 @@ export const navGroups: { label?: string; items: NavItem[] }[] = [
 ]
 
 /** Solo para administradores; va aparte, al pie del menú. */
-export const adminItem: NavItem = { to: '/usuarios', label: 'Usuarios', icon: iconOf('usuarios') }
+export const adminItems: NavItem[] = [
+  { to: '/reporte-semanal', label: 'Reporte semanal', icon: iconOf('hoy') },
+  { to: '/usuarios', label: 'Usuarios', icon: iconOf('usuarios') },
+]
 
 export function isActive(item: NavItem, pathname: string) {
   return matchPath({ path: item.to, end: item.end ?? false }, pathname) !== null
@@ -49,5 +52,5 @@ export function isActive(item: NavItem, pathname: string) {
 
 /** La sección del menú a la que pertenece una ruta (la raíz de las migas de pan). */
 export function sectionOf(pathname: string) {
-  return [...navGroups.flatMap((group) => group.items), adminItem].find((item) => isActive(item, pathname))
+  return [...navGroups.flatMap((group) => group.items), ...adminItems].find((item) => isActive(item, pathname))
 }

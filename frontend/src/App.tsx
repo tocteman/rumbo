@@ -23,6 +23,7 @@ import { VehicleWorkOrdersTab } from './pages/VehicleWorkOrdersTab'
 import { WorkOrderDetailPage } from './pages/WorkOrderDetailPage'
 import { WorkOrderFormPage } from './pages/WorkOrderFormPage'
 import { WorkOrdersPage } from './pages/WorkOrdersPage'
+import { WeeklyReportPage } from './pages/WeeklyReportPage'
 import { OcrOrderPage } from './pages/OcrOrderPage'
 import { VehiclesPage } from './pages/VehiclesPage'
 
@@ -67,6 +68,7 @@ function AppRoutes() {
         <Route path="ordenes/nueva" element={<WorkOrderFormPage />} />
         <Route path="ordenes/ocr" element={<OcrOrderPage />} />
         <Route path="ordenes/:id" element={<WorkOrderDetailPage />} />
+        <Route path="reporte-semanal" element={<WeeklyReportPage />} />
         <Route path="incidentes" element={<IncidentsPage />} />
         <Route path="en-vivo" element={<LivePage />} />
         <Route path="viajes" element={<TripsPage />} />

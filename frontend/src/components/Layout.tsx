@@ -6,7 +6,7 @@ import { useAuth } from '../auth/context'
 import { roleLabels } from '../lib/labels'
 import { useNavCounts } from '../lib/queries'
 import { BreadcrumbsProvider, TopbarBreadcrumbs } from './Breadcrumbs'
-import { adminItem, isActive, navGroups, type NavItem } from './nav'
+import { adminItems, isActive, navGroups, type NavItem } from './nav'
 import { Button } from './ui'
 
 export function Layout() {
@@ -43,7 +43,7 @@ export function Layout() {
               <>
                 <Sidebar.Separator />
                 <Sidebar.Group>
-                  <NavMenu items={[adminItem]} />
+                <NavMenu items={adminItems} />
                 </Sidebar.Group>
               </>
             )}

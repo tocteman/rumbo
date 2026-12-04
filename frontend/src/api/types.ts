@@ -1,5 +1,29 @@
 export type Role = 'admin' | 'fleet_manager' | 'mechanic'
 
+export type WeeklyMetric = {
+  trips: number
+  vehicles_used: number
+  total_vehicles: number
+  available_vehicles: number
+  out_of_service_vehicles: number
+  workshop_entries: number
+  workshop_exits: number
+  active_drivers: number
+  kilometers: number
+  incidents: number
+  utilization_percent: number
+}
+
+export type WeeklyReport = {
+  period: { from: string; to: string; previous_from: string; previous_to: string }
+  filters: { week_ending?: string; current_week?: boolean; base?: string; vehicle_type?: string }
+  metrics: WeeklyMetric
+  previous: WeeklyMetric
+  narrative: string
+  narrative_source: 'ia' | 'resumen automático'
+  notes: string[]
+}
+
 export type User = {
   id: number
   name: string

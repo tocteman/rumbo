@@ -22,6 +22,10 @@ export type Config = {
   devHost: string;
   frontendDist: string;
   deviceKey: string;
+  llmBaseUrl: string;
+  llmApiKey: string;
+  llmModel: string;
+  ocrUploadDir: string;
   apiPort: number;
   passwordCost: PasswordCost;
 };
@@ -55,6 +59,10 @@ const envSchema = z.object({
   RUMBO_DEV_HOST: envText.default(`${path.basename(REPO_DIR)}.localhost`),
   RUMBO_FRONTEND_DIST: envText.default("frontend/dist"),
   RUMBO_DEVICE_KEY: envText.default("rumbo-dev-gps"),
+  RUMBO_LLM_BASE_URL: envText.default(""),
+  RUMBO_LLM_API_KEY: z.string().default(""),
+  RUMBO_LLM_MODEL: envText.default("claude-haiku-5-5"),
+  RUMBO_OCR_UPLOAD_DIR: envText.default("server/uploads/ocr"),
   RUMBO_API_PORT: envInteger(1, 65535).default(8000),
 });
 
@@ -75,6 +83,10 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     devHost: vars.RUMBO_DEV_HOST,
     frontendDist: fromRepo(vars.RUMBO_FRONTEND_DIST),
     deviceKey: vars.RUMBO_DEVICE_KEY,
+    llmBaseUrl: vars.RUMBO_LLM_BASE_URL,
+    llmApiKey: vars.RUMBO_LLM_API_KEY,
+    llmModel: vars.RUMBO_LLM_MODEL,
+    ocrUploadDir: fromRepo(vars.RUMBO_OCR_UPLOAD_DIR),
     apiPort: vars.RUMBO_API_PORT,
     passwordCost: PRODUCTION_PASSWORD_COST,
   };

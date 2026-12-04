@@ -23,6 +23,7 @@ import { VehicleWorkOrdersTab } from './pages/VehicleWorkOrdersTab'
 import { WorkOrderDetailPage } from './pages/WorkOrderDetailPage'
 import { WorkOrderFormPage } from './pages/WorkOrderFormPage'
 import { WorkOrdersPage } from './pages/WorkOrdersPage'
+import { OcrOrderPage } from './pages/OcrOrderPage'
 import { VehiclesPage } from './pages/VehiclesPage'
 
 const translations = { label: { optional: '(opcional)', tooltip: 'Más información' } }
@@ -64,6 +65,7 @@ function AppRoutes() {
         <Route path="mantenimiento" element={<MaintenancePage />} />
         <Route path="ordenes" element={<WorkOrdersPage />} />
         <Route path="ordenes/nueva" element={<WorkOrderFormPage />} />
+        <Route path="ordenes/ocr" element={<OcrOrderPage />} />
         <Route path="ordenes/:id" element={<WorkOrderDetailPage />} />
         <Route path="incidentes" element={<IncidentsPage />} />
         <Route path="en-vivo" element={<LivePage />} />

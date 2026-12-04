@@ -1,6 +1,7 @@
 # Base de datos local (se genera con npm run setup)
 *.db
 *.db-journal
+server/uploads/
 
 # Node
 node_modules/

@@ -35,6 +35,7 @@ test("the template has the tables and the migrations table", ({ db }) => {
     "drivers",
     "maintenance_plans",
     "maintenance_records",
+    "ocr_documents",
     "odometer_readings",
     "sessions",
     "trip_events",

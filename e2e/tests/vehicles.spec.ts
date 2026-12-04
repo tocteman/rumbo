@@ -8,6 +8,8 @@ test("creates a vehicle after fixing a validation error", async ({ page, fleet }
 
   const model = `Dutro E2E ${uid()}`;
   await page.getByLabel("Placa").fill("AB-12");
+  const vin = `CHASIS-${uid()}`.toUpperCase();
+  await page.getByLabel("VIN o número de chasis (opcional)").fill(vin.toLowerCase());
   await page.getByLabel("Marca").fill("Hino");
   await page.getByLabel("Modelo").fill(model);
   await choose(page, "Tipo", "Furgoneta");
@@ -30,6 +32,12 @@ test("creates a vehicle after fixing a validation error", async ({ page, fleet }
   await expect(page.getByText(`Hino ${model}`).first()).toBeVisible();
   await expect(page.getByText(/Furgoneta · Guayaquil/)).toBeVisible();
   await expect(page.getByText("1.500 km").first()).toBeVisible();
+  await expect(page.getByText(vin, { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Editar" }).click();
+  await expect(page.getByLabel("VIN o número de chasis (opcional)")).toHaveValue(vin);
+  await page.getByLabel("VIN o número de chasis (opcional)").clear();
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("No registrado")).toBeVisible();
   // «Aplicar los planes por defecto» viene marcado.
   await page.getByRole("tab", { name: "Mantenimiento" }).click();
   await expect(page.getByRole("cell", { name: "Cambio de aceite y filtros", exact: true })).toBeVisible();

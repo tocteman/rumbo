@@ -15,6 +15,7 @@ export type Base = 'Cuenca' | 'Guayaquil'
 export type Vehicle = {
   id: number
   plate: string
+  vin: string | null
   make: string
   model: string
   year: number

@@ -43,6 +43,10 @@ test("existing events keep their data and get the vehicle of their trip", () => 
 
   expect(migrateDb(db)).toBeGreaterThan(0);
 
+  expect(sqlite.prepare("SELECT plate, make, model, vin FROM vehicles WHERE id = 7").get()).toEqual({
+    plate: "ABC-1234", make: "Hino", model: "Dutro", vin: null,
+  });
+
   const rows = sqlite
     .prepare(
       "SELECT id, trip_id, vehicle_id, kind, place, delay_minutes, incident_kind, severity, status, source, reported_by FROM trip_events ORDER BY id",

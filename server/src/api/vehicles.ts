@@ -4,12 +4,19 @@ import type { AppEnv } from "../app.ts";
 import { FLEET_MANAGERS, requireRole, requireSession } from "../auth.ts";
 import { localToday } from "../clock.ts";
 import { odometer_readings, vehicles } from "../db/schema.ts";
+import type { Db, Tx } from "../db/index.ts";
 import { matchesAny } from "../db/search.ts";
 import { fail, validate } from "../errors.ts";
 import { odometerReadingIn, vehicleCreate, vehicleListQuery, vehicleParam, vehicleUpdate } from "../schemas/vehicles.ts";
 import { closeCurrentAssignment } from "../services/assignments.ts";
 import { readingOut, recordReading } from "../services/odometer.ts";
 import { getVehicleOr404, vehicleOut } from "../services/vehicles.ts";
+
+function checkVinAvailable(db: Db | Tx, vin: string | null | undefined, vehicleId?: number): void {
+  if (vin == null) return;
+  const found = db.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.vin, vin)).get();
+  if (found && found.id !== vehicleId) fail(409, `Ya existe un vehículo con el VIN o número de chasis ${vin}`);
+}
 
 /** /api/vehicles: la flota y las lecturas del odómetro. */
 export function vehicleRoutes(): Hono<AppEnv> {
@@ -46,6 +53,7 @@ export function vehicleRoutes(): Hono<AppEnv> {
       if (tx.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.plate, data.plate)).get()) {
         fail(409, `Ya existe un vehículo con la placa ${data.plate}`);
       }
+      checkVinAvailable(tx, data.vin);
       const created = tx.insert(vehicles).values(data).returning().get();
       recordReading(tx, created, data.odometer_km, undefined, "initial");
       return created;
@@ -66,6 +74,7 @@ export function vehicleRoutes(): Hono<AppEnv> {
     const vehicle = db.transaction((tx) => {
       const found = getVehicleOr404(tx, vehicleId);
       if (Object.keys(changes).length === 0) return found;
+      checkVinAvailable(tx, changes.vin, vehicleId);
       const updated = tx.update(vehicles).set(changes).where(eq(vehicles.id, vehicleId)).returning().get() ?? found;
       // Un vehículo dado de baja se queda sin conductor (plan §8.23).
       if (changes.status === "retired") closeCurrentAssignment(tx, { vehicleId }, localToday());

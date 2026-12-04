@@ -135,6 +135,23 @@ test("vehicles require a session", async ({ client }) => {
   expect((await client.get("/api/vehicles")).status).toBe(401);
 });
 
+test("only an admin can list and create vehicle valuations", async ({ client, login }) => {
+  login("fleet@rumbo.ec", { role: "fleet_manager" });
+  const vehicleId = (await client.post("/api/vehicles", VEHICLE)).body.id;
+  expect((await client.get("/api/vehicles/valuations")).status).toBe(403);
+  expect((await client.get(`/api/vehicles/${vehicleId}/valuations`)).status).toBe(403);
+
+  login("admin@rumbo.ec", { role: "admin" });
+  const created = await client.post(`/api/vehicles/${vehicleId}/valuations`, {
+    valued_on: "2026-12-03",
+    odometer_km: 180000,
+    value_usd: "18500.00",
+  });
+  expect(created.status).toBe(201);
+  expect(created.body.value_usd).toBe("18500.00");
+  expect((await client.get(`/api/vehicles/${vehicleId}/valuations`)).body[0].source).toBe("Patiotuerca");
+});
+
 test("create vehicle returns the vehicle", async ({ client, login }) => {
   login();
   const res = await client.post("/api/vehicles", VEHICLE);

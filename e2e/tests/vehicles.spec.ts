@@ -54,6 +54,37 @@ test("searches a vehicle and opens its detail", async ({ page, fleet }) => {
   await expect(page.getByText("10.000 km").first()).toBeVisible();
 });
 
+test("only the admin sees and records vehicle valuations", async ({ page, fleet }) => {
+  const vehicle = await fleet.vehicle();
+  await login(page, "admin");
+  await page.goto("/vehiculos");
+
+  const list = page.locator("details").filter({ hasText: "Valoraciones de la flota" });
+  await expect(list).not.toHaveAttribute("open");
+  await list.getByText("Valoraciones de la flota").click();
+  await list.getByLabel("Fecha").fill(ecuadorDate(-1));
+  await list.getByLabel("Kilometraje").fill("12345");
+  await list.getByLabel("Valor USD").fill("18500");
+  await choose(page, "Vehículo", new RegExp(vehicle.plate));
+  await list.getByRole("button", { name: "Registrar" }).click();
+  await expect(list.getByRole("row", { name: new RegExp(vehicle.plate) })).toContainText("18.500,00");
+
+  await page.goto(`/vehiculos/${vehicle.id}`);
+  const detail = page.locator("details").filter({ hasText: "Valoraciones" });
+  await expect(detail).not.toHaveAttribute("open");
+  await detail.getByText("Valoraciones", { exact: true }).click();
+  await expect(detail.getByText("18.500,00")).toBeVisible();
+});
+
+test("fleet manager does not see vehicle valuations", async ({ page, fleet }) => {
+  const vehicle = await fleet.vehicle();
+  await login(page, "fleet");
+  await page.goto("/vehiculos");
+  await expect(page.getByText("Valoraciones de la flota")).toHaveCount(0);
+  await page.goto(`/vehiculos/${vehicle.id}`);
+  await expect(page.getByText("Valoraciones", { exact: true })).toHaveCount(0);
+});
+
 test("adds an odometer reading", async ({ page, fleet }) => {
   const vehicle = await fleet.vehicle();
   await login(page, "fleet");

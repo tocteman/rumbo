@@ -25,6 +25,16 @@ export type Vehicle = {
   created_at: string
 }
 
+export type VehicleValuation = {
+  id: number
+  vehicle_id: number
+  valued_on: string
+  odometer_km: number
+  value_usd: string
+  source: string
+  created_at: string
+}
+
 export type MaintenanceKind = 'oil' | 'brakes' | 'clutch' | 'tires' | 'alignment' | 'general'
 
 export type MaintenancePlan = {

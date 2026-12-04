@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import type { FleetVehicle, Vehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { ReportIncidentDialog } from '../components/ReportIncidentDialog'
+import { VehicleValuationPanel } from '../components/VehicleValuationPanel'
 import { Tabs } from '../components/Tabs'
 import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { Button, ErrorMessage, LinkButton, Loading } from '../components/ui'
@@ -77,6 +78,7 @@ export function VehicleDetailPage() {
         ]}
       />
       <Outlet context={v} />
+      <VehicleValuationPanel vehicleId={vehicleId} />
       <ReportIncidentDialog
         open={reporting}
         onOpenChange={setReporting}

@@ -45,6 +45,7 @@ describe("migrateDb", () => {
       "trip_positions",
       "trips",
       "users",
+      "vehicle_valuations",
       "vehicles",
       "work_orders",
     ]);

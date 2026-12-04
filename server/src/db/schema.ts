@@ -116,6 +116,22 @@ export const vehicles = sqliteTable("vehicles", {
   created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
 });
 
+export const vehicle_valuations = sqliteTable(
+  "vehicle_valuations",
+  {
+    id: integer("id").primaryKey(),
+    vehicle_id: integer("vehicle_id")
+      .notNull()
+      .references(() => vehicles.id, { onDelete: "cascade" }),
+    valued_on: text("valued_on").notNull(),
+    odometer_km: integer("odometer_km").notNull(),
+    value_cents: integer("value_cents").notNull(),
+    source: text("source").notNull().default("Patiotuerca"),
+    created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
+  },
+  (t) => [index("ix_vehicle_valuations_vehicle_id_valued_on").on(t.vehicle_id, t.valued_on)],
+);
+
 export const maintenance_plans = sqliteTable(
   "maintenance_plans",
   {

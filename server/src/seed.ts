@@ -24,6 +24,7 @@ import {
   trip_positions,
   trips,
   users,
+  vehicle_valuations,
   vehicles,
   work_orders,
   type Base,
@@ -151,6 +152,7 @@ const TABLES: readonly (readonly [string, SQLiteTable])[] = [
   ["users", users],
   ["sessions", sessions],
   ["vehicles", vehicles],
+  ["vehicle_valuations", vehicle_valuations],
   ["maintenance_plans", maintenance_plans],
   ["maintenance_records", maintenance_records],
   ["odometer_readings", odometer_readings],
@@ -168,6 +170,7 @@ export type SeedSummary = Record<string, number>;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type User = typeof users.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
+type VehicleValuation = typeof vehicle_valuations.$inferSelect;
 type Plan = typeof maintenance_plans.$inferSelect;
 type MaintenanceRecord = typeof maintenance_records.$inferSelect;
 type Driver = typeof drivers.$inferSelect;
@@ -192,6 +195,7 @@ export async function seedDemo(db: Db, at: { today: string; now: Date }): Promis
   db.transaction((tx) => {
     const seeded = seedUsers(tx, passwordHash, now);
     const fleet = seedVehicles(tx, rng, today);
+    seedVehicleValuations(tx, today, fleet);
     const plans = seedMaintenancePlans(tx, rng, today, now, fleet);
     const records = seedMaintenanceRecords(tx, rng, today, now, plans, fleet);
     seedOdometerReadings(tx, rng, today, now, fleet);
@@ -204,6 +208,36 @@ export async function seedDemo(db: Db, at: { today: string; now: Date }): Promis
     seedIncidents(tx, createRng(2027), today, now);
   });
   return summarize(db);
+}
+
+const VALUATION_BASE_USD: Readonly<Record<VehicleType, number>> = {
+  heavy_truck: 48_000,
+  light_truck: 27_000,
+  van: 24_000,
+  pickup: 30_000,
+};
+
+/** Una referencia demo basada en anuncios comparables de Patiotuerca. */
+function seedVehicleValuations(tx: Tx, today: string, fleet: Vehicle[]): VehicleValuation[] {
+  const valuedOn = addDays(today, -1);
+  return fleet.map((vehicle) => {
+    const age = Math.max(Number(today.slice(0, 4)) - vehicle.year, 0);
+    const ageFactor = Math.max(0.25, 1 - age * 0.055);
+    const kmFactor = Math.max(0.55, 1 - vehicle.odometer_km / 1_500_000);
+    const valueUsd = Math.max(4_000, Math.round((VALUATION_BASE_USD[vehicle.type] * ageFactor * kmFactor) / 100) * 100);
+    return tx
+      .insert(vehicle_valuations)
+      .values({
+        vehicle_id: vehicle.id,
+        valued_on: valuedOn,
+        odometer_km: kmOn(vehicle, valuedOn, today),
+        value_cents: valueUsd * 100,
+        source: "Patiotuerca",
+        created_at: atLocal(valuedOn, 10),
+      })
+      .returning()
+      .get();
+  });
 }
 
 function summarize(db: Db): SeedSummary {

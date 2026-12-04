@@ -7,9 +7,11 @@ import { odometer_readings, vehicles } from "../db/schema.ts";
 import { matchesAny } from "../db/search.ts";
 import { fail, validate } from "../errors.ts";
 import { odometerReadingIn, vehicleCreate, vehicleListQuery, vehicleParam, vehicleUpdate } from "../schemas/vehicles.ts";
+import { valuationIn } from "../schemas/valuations.ts";
 import { closeCurrentAssignment } from "../services/assignments.ts";
 import { readingOut, recordReading } from "../services/odometer.ts";
 import { getVehicleOr404, vehicleOut } from "../services/vehicles.ts";
+import { allValuations, createValuation, valuationOut, valuationsForVehicle } from "../services/valuations.ts";
 
 /** /api/vehicles: la flota y las lecturas del odómetro. */
 export function vehicleRoutes(): Hono<AppEnv> {
@@ -38,6 +40,10 @@ export function vehicleRoutes(): Hono<AppEnv> {
       .all();
     return c.json({ items: items.map(vehicleOut), total, page: query.page, page_size: query.page_size });
   });
+
+  routes.get("/valuations", ...[requireSession, requireRole("admin")] as const, (c) =>
+    c.json(allValuations(c.var.db).map(valuationOut)),
+  );
 
   routes.post("/", ...fleetManager, validate({ json: vehicleCreate }), (c) => {
     const { db } = c.var;
@@ -86,6 +92,28 @@ export function vehicleRoutes(): Hono<AppEnv> {
       .all();
     return c.json(readings.map(readingOut));
   });
+
+  routes.get("/:vehicle_id/valuations", requireSession, requireRole("admin"), validate({ param: vehicleParam }), (c) => {
+    const { vehicle_id: vehicleId } = c.req.valid("param");
+    getVehicleOr404(c.var.db, vehicleId);
+    return c.json(valuationsForVehicle(c.var.db, vehicleId).map(valuationOut));
+  });
+
+  routes.post(
+    "/:vehicle_id/valuations",
+    requireSession,
+    requireRole("admin"),
+    validate({ param: vehicleParam, json: valuationIn }),
+    (c) => {
+      const { vehicle_id: vehicleId } = c.req.valid("param");
+      const data = c.req.valid("json");
+      const valuation = c.var.db.transaction((tx) => {
+        getVehicleOr404(tx, vehicleId);
+        return createValuation(tx, vehicleId, data);
+      });
+      return c.json(valuationOut(valuation), 201);
+    },
+  );
 
   routes.post(
     "/:vehicle_id/odometer",

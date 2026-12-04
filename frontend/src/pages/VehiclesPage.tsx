@@ -5,6 +5,7 @@ import { useCanManageFleet } from '../auth/context'
 import { Count, Segmented } from '../components/Segmented'
 import { EmptyRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
 import { ErrorMessage, LinkButton, Loading, SearchInput } from '../components/ui'
+import { VehicleValuationPanel } from '../components/VehicleValuationPanel'
 import { formatKm } from '../lib/format'
 import { serviceDetail, STATE, tileNote, wearRatio } from '../lib/fleet'
 import { bases } from '../lib/labels'
@@ -121,6 +122,7 @@ export function VehiclesPage() {
       ) : (
         <FleetCards vehicles={shown} />
       )}
+      {fleet.data && <VehicleValuationPanel vehicles={all} />}
     </div>
   )
 }

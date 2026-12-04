@@ -4,6 +4,7 @@ import { useParams } from 'react-router'
 import { api } from '../api/client'
 import type { Mechanic, WorkOrder } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
+import { AttachmentsCard } from '../components/AttachmentsCard'
 import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
@@ -100,6 +101,7 @@ export function WorkOrderDetailPage() {
         </DescriptionList>
       </Card>
       {!closed && <CostsForm order={o} />}
+      <AttachmentsCard orderId={o.id} />
       {canManage && !closed && <ReassignForm order={o} />}
       {o.status === 'in_progress' && (
         <CompleteForm

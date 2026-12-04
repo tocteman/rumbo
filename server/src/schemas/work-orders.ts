@@ -54,6 +54,11 @@ export const workOrderCreate = z.strictObject({
   description,
   priority: priority.default("medium"),
   assignee_id: id.nullable().default(null),
+  // Los costos se pueden cargar al crear, por ejemplo desde la orden de un taller.
+  labor_usd: amount("labor_usd").optional(),
+  parts_usd: amount("parts_usd").optional(),
+  // Archivos sin orden, subidos por quien crea la orden: quedan ligados a ella.
+  attachment_ids: z.array(id).max(20).default([]),
 });
 
 // Solo se aplican las claves que vinieron. Ninguna acepta null (plan §8.9), salvo

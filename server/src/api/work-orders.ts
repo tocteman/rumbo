@@ -12,6 +12,8 @@ import {
   workOrderTransition,
   workOrderUpdate,
 } from "../schemas/work-orders.ts";
+import { attachmentsOfOrder, linkToOrder, storeAttachment } from "../services/attachments.ts";
+import { uploadedFile, uploadLimit } from "./attachments.ts";
 import {
   checkAssignee,
   checkPlan,
@@ -63,8 +65,19 @@ export function workOrderRoutes(): Hono<AppEnv> {
   });
 
   routes.post("/", requireSession, requireRole(...FLEET_MANAGERS), validate({ json: workOrderCreate }), (c) => {
-    const data = c.req.valid("json");
-    const order = c.var.db.transaction((tx) => loadOrderOut(tx, createOrder(tx, data).id));
+    const { labor_usd: laborCents, parts_usd: partsCents, attachment_ids: attachmentIds, ...data } =
+      c.req.valid("json");
+    const { user } = c.var;
+    const order = c.var.db.transaction((tx) => {
+      const created = createOrder(tx, {
+        ...data,
+        ...(laborCents === undefined ? {} : { labor_cents: laborCents }),
+        ...(partsCents === undefined ? {} : { parts_cents: partsCents }),
+      });
+      // Si un archivo no está disponible, el 422 deshace también la orden.
+      linkToOrder(tx, attachmentIds, created.id, user);
+      return loadOrderOut(tx, created.id);
+    });
     return c.json(order, 201);
   });
 
@@ -72,6 +85,19 @@ export function workOrderRoutes(): Hono<AppEnv> {
     const { db, user } = c.var;
     const order = getOrderOr404(db, c.req.valid("param").order_id, user);
     return c.json(loadOrderOut(db, order.id));
+  });
+
+  routes.get("/:order_id/attachments", requireSession, validate({ param: orderParam }), (c) => {
+    const { db, user } = c.var;
+    const order = getOrderOr404(db, c.req.valid("param").order_id, user);
+    return c.json(attachmentsOfOrder(db, order.id));
+  });
+
+  // Quien puede ver la orden puede subirle archivos, el mecánico también.
+  routes.post("/:order_id/attachments", requireSession, validate({ param: orderParam }), uploadLimit, async (c) => {
+    const { db, user } = c.var;
+    const order = getOrderOr404(db, c.req.valid("param").order_id, user);
+    return c.json(await storeAttachment(db, await uploadedFile(c), user, order.id), 201);
   });
 
   routes.patch("/:order_id", requireSession, validate({ param: orderParam, json: workOrderUpdate }), (c) => {

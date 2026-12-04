@@ -13,7 +13,7 @@ test("fleet manager opens, starts and completes an order that lands in the histo
   await expect(page).toHaveURL(new RegExp(`/ordenes/nueva\\?vehiculo=${vehicle.id}$`));
   await expect(page.getByRole("combobox", { name: "Vehículo", exact: true })).toContainText(vehicle.plate);
   await choose(page, "Plan de mantenimiento", "Cambio de aceite y filtros");
-  // Elegir el plan llena la descripción.
+  // Elegir el plan no llena la descripción.
   await expect(page.getByLabel("Descripción")).toHaveValue("");
   const description = `Cambio de aceite E2E ${uid()}`;
   await page.getByLabel("Descripción").fill(description);

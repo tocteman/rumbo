@@ -36,6 +36,7 @@ describe("migrateDb", () => {
       .map((row) => row.name);
     expect(tables).toEqual([
       "assignments",
+      "attachments",
       "drivers",
       "maintenance_plans",
       "maintenance_records",

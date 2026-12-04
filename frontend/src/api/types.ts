@@ -309,6 +309,17 @@ export type WorkOrder = {
 
 export type Mechanic = { id: number; name: string }
 
+export type Attachment = {
+  id: number
+  work_order_id: number | null
+  filename: string
+  content_type: string
+  size_bytes: number
+  uploaded_by: number
+  uploaded_by_name: string
+  created_at: string
+}
+
 export type Trip = {
   id: number
   vehicle_id: number

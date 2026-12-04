@@ -76,6 +76,9 @@ export type OrderFields = {
   description: string;
   priority: Priority;
   assignee_id: number | null;
+  // Los costos se pueden cargar al crear, por ejemplo desde la orden de un taller.
+  labor_cents?: number;
+  parts_cents?: number;
 };
 
 /** Abre una orden: el vehículo no puede estar dado de baja, el mecánico y el plan se comprueban. */

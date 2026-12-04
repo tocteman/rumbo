@@ -31,6 +31,7 @@ test("the template has the tables and the migrations table", ({ db }) => {
   expect(tables).toEqual([
     "__drizzle_migrations",
     "assignments",
+    "attachments",
     "drivers",
     "maintenance_plans",
     "maintenance_records",

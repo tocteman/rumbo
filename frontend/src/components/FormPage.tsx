@@ -11,15 +11,18 @@ export function FormPage({
   back,
   title,
   description,
+  aside,
   children,
 }: {
   back: { href: string; label: string }
   title: string
   description?: string
+  /** Algo para ver al lado del formulario mientras se llena (debajo, en el teléfono). */
+  aside?: ReactNode
   children: ReactNode
 }) {
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className={aside ? 'mx-auto max-w-5xl' : 'mx-auto max-w-2xl'}>
       <Link href={back.href} className="mb-3 inline-flex items-center gap-1.5 text-sm">
         <ArrowLeftIcon size={14} />
         {back.label}
@@ -30,7 +33,14 @@ export function FormPage({
           <Muted>{description}</Muted>
         </p>
       )}
-      {children}
+      {aside ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+          <div>{children}</div>
+          <aside>{aside}</aside>
+        </div>
+      ) : (
+        children
+      )}
     </div>
   )
 }

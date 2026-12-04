@@ -29,6 +29,19 @@ export async function api<T>(path: string, { method = 'GET', body, params }: Opt
   return data as T
 }
 
+/**
+ * Sube un archivo, como un formulario (multipart, campo `file`). El navegador pone
+ * el Content-Type con su separador: no hay que ponerlo a mano.
+ */
+export async function upload<T>(path: string, file: File): Promise<T> {
+  const form = new FormData()
+  form.append('file', file)
+  const res = await fetch(`/api${path}`, { method: 'POST', credentials: 'same-origin', body: form })
+  const data: unknown = await res.json().catch(() => null)
+  if (!res.ok) throw new ApiError(res.status, errorMessage(data, res.status))
+  return data as T
+}
+
 function queryString(params?: Params): string {
   if (!params) return ''
   const qs = new URLSearchParams()

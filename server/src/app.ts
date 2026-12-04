@@ -3,6 +3,7 @@ import path from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type MiddlewareHandler } from "hono";
 import { assignmentRoutes } from "./api/assignments.ts";
+import { attachmentRoutes } from "./api/attachments.ts";
 import { authRoutes } from "./api/auth.ts";
 import { dashboardRoutes } from "./api/dashboard.ts";
 import { fleetRoutes } from "./api/fleet.ts";
@@ -82,6 +83,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   app.route("/api", assignmentRoutes());
   app.route("/api/maintenance", maintenanceRoutes());
   app.route("/api/work-orders", workOrderRoutes());
+  app.route("/api/attachments", attachmentRoutes());
   app.route("/api/trips", tripRoutes());
   app.route("/api/dashboard", dashboardRoutes());
   app.route("/api/fleet", fleetRoutes());

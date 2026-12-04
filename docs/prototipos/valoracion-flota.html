@@ -1,0 +1,32 @@
+<div id="rumbo-valuation-prototype">
+  <style>
+    #rumbo-valuation-prototype{font:14px/1.45 system-ui,sans-serif;color:#18222b;background:#f4f6f7;padding:24px;border-radius:14px;max-width:980px}
+    #rumbo-valuation-prototype *{box-sizing:border-box}#rumbo-valuation-prototype h2{font-size:20px;margin:0 0 4px}
+    #rumbo-valuation-prototype p{margin:0;color:#687681}#rumbo-valuation-prototype .bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    #rumbo-valuation-prototype .tag{font-size:12px;color:#245d48;background:#e4f3eb;padding:5px 9px;border-radius:20px}
+    #rumbo-valuation-prototype .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    #rumbo-valuation-prototype .card{background:white;border:1px solid #e0e5e8;border-radius:12px;padding:18px}
+    #rumbo-valuation-prototype .label{font-size:12px;color:#687681}#rumbo-valuation-prototype .price{font-size:30px;font-weight:700;margin:5px 0}
+    #rumbo-valuation-prototype .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    #rumbo-valuation-prototype .chip{background:#f0f3f4;padding:5px 8px;border-radius:6px;font-size:12px}
+    #rumbo-valuation-prototype table{width:100%;border-collapse:collapse;margin-top:12px;background:white;border-radius:10px;overflow:hidden}
+    #rumbo-valuation-prototype th,#rumbo-valuation-prototype td{text-align:left;padding:11px 12px;border-bottom:1px solid #e8ecee}
+    #rumbo-valuation-prototype th{font-size:12px;color:#687681;background:#fafbfb}#rumbo-valuation-prototype td:last-child,#rumbo-valuation-prototype th:last-child{text-align:right}
+    #rumbo-valuation-prototype .amount{font-weight:650}#rumbo-valuation-prototype .total{display:flex;justify-content:flex-end;gap:34px;margin-top:14px;font-weight:650}
+    #rumbo-valuation-prototype .foot{font-size:12px;margin-top:13px;color:#687681}
+    @media(max-width:680px){#rumbo-valuation-prototype{padding:14px}.grid{grid-template-columns:1fr!important}.scroll{overflow:auto}table{min-width:650px}}
+  </style>
+  <div class="bar"><div><h2>Flota · Valor estimado</h2><p>Valores individuales · Cuenca y Guayaquil</p></div><span class="tag">Referencia: 04 dic 2026</span></div>
+  <div class="grid">
+    <section class="card"><span class="label">VALOR ESTIMADO DE LA FLOTA</span><div class="price">$920,000</div><p>30 vehículos · valoración más reciente</p><div class="meta"><span class="chip">Cuenca · $595,000</span><span class="chip">Guayaquil · $325,000</span></div></section>
+    <section class="card"><span class="label">FICHA DE VEHÍCULO · AAQ-8799</span><h2 style="margin-top:7px">Hyundai HD78 · 2017</h2><div class="price">$22,000</div><p>Valor de mercado estimado</p><div class="meta"><span class="chip">Estimación ajustada</span><span class="chip">Confianza baja</span><span class="chip">Actualizado 04 dic 2026</span></div></section>
+  </div>
+  <section class="card" style="margin-top:16px"><div class="bar" style="margin:0"><div><h2>Inventario</h2><p>El valor se suma al listado para comparar y ordenar unidades</p></div><span class="chip">Filtrar por sede</span></div>
+    <div class="scroll"><table><thead><tr><th>Placa</th><th>Vehículo</th><th>Sede</th><th>Estado</th><th>Valor estimado</th></tr></thead><tbody>
+      <tr><td>AAQ-8799</td><td>Hyundai HD78 · 2017</td><td>Cuenca</td><td>Activo</td><td class="amount">$22,000</td></tr>
+      <tr><td>ABD-4853</td><td>Mazda BT-50 · 2024</td><td>Cuenca</td><td>En taller</td><td class="amount">$39,000</td></tr>
+      <tr><td>ACN-3623</td><td>Hino Dutro 300 · 2021</td><td>Cuenca</td><td>Activo</td><td class="amount">$38,000</td></tr>
+    </tbody></table></div><div class="total"><span>Cuenca</span><span>$595,000</span><span>Guayaquil</span><span>$325,000</span><span>Total</span><span>$920,000</span></div>
+    <div class="foot">El valor del listado es la última valoración registrada. El detalle conserva fecha, método, confianza y referencias.</div>
+  </section>
+</div>

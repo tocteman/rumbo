@@ -41,6 +41,9 @@ export type Priority = (typeof PRIORITIES)[number];
 export const WORK_ORDER_STATUSES = ["open", "in_progress", "completed", "cancelled"] as const;
 export type WorkOrderStatus = (typeof WORK_ORDER_STATUSES)[number];
 
+export const OCR_DOCUMENT_STATUSES = ["pending", "validated", "rejected"] as const;
+export type OcrDocumentStatus = (typeof OCR_DOCUMENT_STATUSES)[number];
+
 export const EVENT_KINDS = ["departed", "passed", "incident", "incident_cleared", "arrived"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
@@ -259,6 +262,34 @@ export const work_orders = sqliteTable(
   (t) => [
     index("ix_work_orders_assignee_id").on(t.assignee_id),
     index("ix_work_orders_vehicle_id").on(t.vehicle_id),
+  ],
+);
+
+export const ocr_documents = sqliteTable(
+  "ocr_documents",
+  {
+    id: integer("id").primaryKey(),
+    original_name: text("original_name").notNull(),
+    stored_path: text("stored_path").notNull().unique(),
+    mime_type: text("mime_type").notNull(),
+    size_bytes: integer("size_bytes").notNull(),
+    status: text("status", { enum: OCR_DOCUMENT_STATUSES })
+      .notNull()
+      .$defaultFn(() => "pending"),
+    extracted_json: text("extracted_json").notNull().default("{}"),
+    confidence: text("confidence", { enum: ["high", "medium", "low"] as const }),
+    vehicle_id: integer("vehicle_id").references(() => vehicles.id),
+    work_order_id: integer("work_order_id").references(() => work_orders.id),
+    created_by: integer("created_by")
+      .notNull()
+      .references(() => users.id),
+    created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
+    updated_at: utcDateTime("updated_at").notNull().$defaultFn(utcNow),
+  },
+  (t) => [
+    index("ix_ocr_documents_status").on(t.status),
+    index("ix_ocr_documents_vehicle_id").on(t.vehicle_id),
+    index("ix_ocr_documents_work_order_id").on(t.work_order_id),
   ],
 );
 

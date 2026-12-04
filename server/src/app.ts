@@ -11,6 +11,7 @@ import { driverRoutes } from "./api/drivers.ts";
 import { HEARTBEAT_MS, liveRoutes } from "./api/live.ts";
 import { maintenanceRoutes } from "./api/maintenance.ts";
 import { mcpRoutes } from "./api/mcp.ts";
+import { ocrRoutes } from "./api/ocr.ts";
 import { telemetryRoutes } from "./api/telemetry.ts";
 import { tripRoutes } from "./api/trips.ts";
 import { userRoutes } from "./api/users.ts";
@@ -82,6 +83,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   // Los historiales de /api/vehicles/{id} y /api/drivers/{id}, y /api/assignments.
   app.route("/api", assignmentRoutes());
   app.route("/api/maintenance", maintenanceRoutes());
+  app.route("/api/ocr", ocrRoutes());
   app.route("/api/work-orders", workOrderRoutes());
   app.route("/api/trips", tripRoutes());
   app.route("/api/dashboard", dashboardRoutes());

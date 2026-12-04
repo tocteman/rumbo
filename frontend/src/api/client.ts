@@ -17,11 +17,12 @@ type Options = {
 
 /** Llama a la API del backend. Las cookies de sesión viajan solas (mismo origen). */
 export async function api<T>(path: string, { method = 'GET', body, params }: Options = {}): Promise<T> {
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
   const res = await fetch(`/api${path}${queryString(params)}`, {
     method,
     credentials: 'same-origin',
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: body === undefined || isFormData ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
   })
   if (res.status === 204) return undefined as T
   const data: unknown = await res.json().catch(() => null)

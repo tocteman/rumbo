@@ -40,6 +40,7 @@ describe("migrateDb", () => {
       "drivers",
       "maintenance_plans",
       "maintenance_records",
+      "ocr_documents",
       "odometer_readings",
       "sessions",
       "trip_events",

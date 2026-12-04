@@ -35,9 +35,14 @@ export function WorkOrdersPage() {
         title={hasRole('mechanic') ? 'Mis órdenes de trabajo' : 'Órdenes de trabajo'}
         actions={
           canManage && (
-            <LinkButton href="/ordenes/nueva" variant="primary">
-              Nueva orden
-            </LinkButton>
+            <div className="flex gap-2">
+              <LinkButton href="/ordenes/ocr" variant="secondary">
+                Nueva desde documento
+              </LinkButton>
+              <LinkButton href="/ordenes/nueva" variant="primary">
+                Nueva orden
+              </LinkButton>
+            </div>
           )
         }
       />

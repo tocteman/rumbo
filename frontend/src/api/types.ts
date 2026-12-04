@@ -202,6 +202,7 @@ export type FleetIncident = {
 }
 
 export type FleetVehicle = {
+  valuation?: { amount_cents: number; status: string; valued_on: string } | null
   id: number
   plate: string
   make: string
@@ -403,3 +404,25 @@ export type LiveSnapshot = {
 
 /** Aceleración del simulador, que un administrador sube desde «En vivo». Sin ella, todo en null. */
 export type Simulation = { speed: number | null; until: string | null; set_by: string | null }
+
+export type VehicleValuation = {
+  id: number
+  vehicle_id: number
+  amount_cents: number
+  valued_on: string
+  method: 'listing_average' | 'manual_estimate'
+  status: 'provisional' | 'validated' | 'void'
+  notes: string
+  mean_cents: number | null
+  sample_count: number
+  comparables: {
+    id: number
+    source: string
+    url: string
+    model_variant: string
+    year: number
+    city: string
+    price_cents: number
+    observed_on: string
+  }[]
+}

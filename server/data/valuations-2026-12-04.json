@@ -1,0 +1,218 @@
+[
+  {
+    "plate": "ADT-5595",
+    "amount_cents": 2690000,
+    "valued_on": "2026-12-04",
+    "notes": "Confirmar versión diésel 3.0 4x4. Muestra FULL y STD. Precio de oferta, sin ajustes por kilometraje o estado. Redondeado a USD 100.",
+    "comparables": [
+      {
+        "price_cents": 2200000,
+        "year": 2014,
+        "odometer_km": 192000,
+        "city": "Guayaquil",
+        "model_variant": "D-Max 3.0 diésel 4x4 FULL",
+        "url": "https://ecuador.patiotuerca.com/vehicle/autos-chevrolet-d-max-crdi-full-ac-3-0-cd-4x4-guayaquil-2014/1997738",
+        "listing_id": "1997738",
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      },
+      {
+        "price_cents": 2970000,
+        "year": 2014,
+        "odometer_km": 160000,
+        "city": "Cuenca",
+        "model_variant": "D-Max 3.0 diésel 4x4 FULL",
+        "url": "https://ecuador.patiotuerca.com/vehicle/autos-chevrolet-d-max-crdi-full-ac-3-0-cd-4x4-cuenca-2014/1992131",
+        "listing_id": "1992131",
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      },
+      {
+        "price_cents": 2899000,
+        "year": 2014,
+        "odometer_km": 210470,
+        "city": "Cuenca",
+        "model_variant": "D-Max 3.0 diésel 4x4 STD",
+        "url": "https://ecuador.patiotuerca.com/vehicle/autos-chevrolet-d-max-crdi-std-3-0-4x4-cuenca-2014/1967739",
+        "listing_id": "1967739",
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      }
+    ]
+  },
+  {
+    "plate": "GSI-3172",
+    "amount_cents": 3320000,
+    "valued_on": "2026-12-04",
+    "notes": "Confirmar versión diésel 2.5 4x4. Precio de oferta, sin ajustes por kilometraje o estado. Redondeado a USD 100.",
+    "comparables": [
+      {
+        "price_cents": 3290000,
+        "year": 2023,
+        "odometer_km": 103000,
+        "city": "Ambato",
+        "model_variant": "D-Max 2.5 diésel 4x4",
+        "url": "https://particulares.patiotuerca.com/usados/-/autos/-/chevrolet/d-max%2Bcrdi%2B2.5%2Bcd%2B4x4%2Btm%2Bdiesel/2023",
+        "listing_id": null,
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      },
+      {
+        "price_cents": 3220000,
+        "year": 2023,
+        "odometer_km": 74000,
+        "city": "Ambato",
+        "model_variant": "D-Max 2.5 diésel 4x4",
+        "url": "https://particulares.patiotuerca.com/usados/-/autos/-/chevrolet/d-max%2Bcrdi%2B2.5%2Bcd%2B4x4%2Btm%2Bdiesel/2023",
+        "listing_id": null,
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      },
+      {
+        "price_cents": 3380000,
+        "year": 2023,
+        "odometer_km": 133000,
+        "city": "Guayaquil",
+        "model_variant": "D-Max 2.5 diésel 4x4",
+        "url": "https://particulares.patiotuerca.com/usados/-/autos/-/chevrolet/d-max%2Bcrdi%2B2.5%2Bcd%2B4x4%2Btm%2Bdiesel/2023",
+        "listing_id": null,
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      },
+      {
+        "price_cents": 3199000,
+        "year": 2023,
+        "odometer_km": 110000,
+        "city": "Ambato",
+        "model_variant": "D-Max 2.5 diésel 4x4",
+        "url": "https://particulares.patiotuerca.com/usados/-/autos/-/chevrolet/d-max%2Bcrdi%2B2.5%2Bcd%2B4x4%2Btm%2Bdiesel/2023",
+        "listing_id": null,
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      },
+      {
+        "price_cents": 3380000,
+        "year": 2023,
+        "odometer_km": 113122,
+        "city": "Cuenca",
+        "model_variant": "D-Max 2.5 diésel 4x4",
+        "url": "https://particulares.patiotuerca.com/usados/-/autos/-/chevrolet/d-max%2Bcrdi%2B2.5%2Bcd%2B4x4%2Btm%2Bdiesel/2023",
+        "listing_id": null,
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      },
+      {
+        "price_cents": 3050000,
+        "year": 2023,
+        "odometer_km": 70000,
+        "city": "Quito",
+        "model_variant": "D-Max 2.5 diésel 4x4",
+        "url": "https://particulares.patiotuerca.com/usados/-/autos/-/chevrolet/d-max%2Bcrdi%2B2.5%2Bcd%2B4x4%2Btm%2Bdiesel/2023",
+        "listing_id": null,
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      },
+      {
+        "price_cents": 3699000,
+        "year": 2023,
+        "odometer_km": 118773,
+        "city": "Cuenca",
+        "model_variant": "D-Max 2.5 diésel 4x4",
+        "url": "https://particulares.patiotuerca.com/usados/-/autos/-/chevrolet/d-max%2Bcrdi%2B2.5%2Bcd%2B4x4%2Btm%2Bdiesel/2023",
+        "listing_id": null,
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      }
+    ]
+  },
+  {
+    "plate": "ACN-3623",
+    "amount_cents": 3450000,
+    "valued_on": "2026-12-04",
+    "notes": "Dutro 300 no identifica la capacidad; comparables de variante 616. Precio de oferta, sin ajustes por kilometraje o estado. Redondeado a USD 100.",
+    "comparables": [
+      {
+        "price_cents": 3600000,
+        "year": 2021,
+        "odometer_km": 148000,
+        "city": "Quito",
+        "model_variant": "Hino Dutro 616",
+        "url": "https://ecuador.patiotuerca.com/usados/-/pesados/-/hino",
+        "listing_id": "1996976",
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      },
+      {
+        "price_cents": 3300000,
+        "year": 2021,
+        "odometer_km": 120000,
+        "city": "Quito",
+        "model_variant": "Hino Dutro 616",
+        "url": "https://ecuador.patiotuerca.com/vehicle/pesados-hino-616-quito-2021/1996970",
+        "listing_id": "1996970",
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      }
+    ]
+  },
+  {
+    "plate": "OMZ-3433",
+    "amount_cents": 3450000,
+    "valued_on": "2026-12-04",
+    "notes": "Comparables de variante 616. Unidad en taller: el promedio no refleja su condición. Precio de oferta, sin ajustes por kilometraje o estado. Redondeado a USD 100.",
+    "comparables": [
+      {
+        "price_cents": 3600000,
+        "year": 2021,
+        "odometer_km": 148000,
+        "city": "Quito",
+        "model_variant": "Hino Dutro 616",
+        "url": "https://ecuador.patiotuerca.com/usados/-/pesados/-/hino",
+        "listing_id": "1996976",
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      },
+      {
+        "price_cents": 3300000,
+        "year": 2021,
+        "odometer_km": 120000,
+        "city": "Quito",
+        "model_variant": "Hino Dutro 616",
+        "url": "https://ecuador.patiotuerca.com/vehicle/pesados-hino-616-quito-2021/1996970",
+        "listing_id": "1996970",
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      }
+    ]
+  },
+  {
+    "plate": "AMJ-4067",
+    "amount_cents": 950000,
+    "valued_on": "2026-12-04",
+    "notes": "Unidad 2020; anuncios 2018. Referencia de año cercano sin extrapolación. Precio de oferta, sin ajustes por kilometraje o estado. Redondeado a USD 100.",
+    "comparables": [
+      {
+        "price_cents": 970000,
+        "year": 2018,
+        "odometer_km": 167041,
+        "city": "Cuenca",
+        "model_variant": "N300 Max Cargo 1.2",
+        "url": "https://ecuador.patiotuerca.com/precio/autos/chevrolet/n300%2Bmax%2Bcargo%2B1.2l%2Btm%2Bac",
+        "listing_id": null,
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      },
+      {
+        "price_cents": 930000,
+        "year": 2018,
+        "odometer_km": 148962,
+        "city": "Quito",
+        "model_variant": "N300 Max Cargo 1.2",
+        "url": "https://ecuador.patiotuerca.com/precio/autos/chevrolet/n300%2Bmax%2Bcargo%2B1.2l%2Btm%2Bac",
+        "listing_id": null,
+        "source": "PatioTuerca",
+        "observed_on": "2026-12-04"
+      }
+    ]
+  }
+]

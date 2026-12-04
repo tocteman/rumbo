@@ -324,3 +324,34 @@ export const trip_events = sqliteTable(
     index("ix_trip_events_kind_status").on(t.kind, t.status),
   ],
 );
+
+/** Historial de referencias comerciales; USD en centavos, sin sobrescribir valores anteriores. */
+export const vehicle_valuations = sqliteTable("vehicle_valuations", {
+  id: integer("id").primaryKey(),
+  vehicle_id: integer("vehicle_id").notNull().references(() => vehicles.id, { onDelete: "restrict" }),
+  amount_cents: integer("amount_cents").notNull(),
+  valued_on: text("valued_on").notNull(),
+  method: text("method", { enum: ["listing_average", "manual_estimate"] }).notNull(),
+  status: text("status", { enum: ["provisional", "validated", "void"] }).notNull().default("provisional"),
+  notes: text("notes").notNull(),
+  odometer_km: integer("odometer_km").notNull(),
+  vehicle_status: text("vehicle_status", { enum: VEHICLE_STATUSES }).notNull(),
+  base: text("base", { enum: BASES }).notNull(),
+  import_key: text("import_key").unique(),
+  created_by: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+  created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
+}, (t) => [index("ix_vehicle_valuations_vehicle_date").on(t.vehicle_id, t.valued_on)]);
+
+export const valuation_comparables = sqliteTable("valuation_comparables", {
+  id: integer("id").primaryKey(),
+  valuation_id: integer("valuation_id").notNull().references(() => vehicle_valuations.id, { onDelete: "cascade" }),
+  source: text("source").notNull(),
+  listing_id: text("listing_id"),
+  url: text("url").notNull(),
+  price_cents: integer("price_cents").notNull(),
+  observed_on: text("observed_on").notNull(),
+  model_variant: text("model_variant").notNull(),
+  year: integer("year").notNull(),
+  odometer_km: integer("odometer_km"),
+  city: text("city").notNull(),
+}, (t) => [index("ix_valuation_comparables_valuation").on(t.valuation_id)]);

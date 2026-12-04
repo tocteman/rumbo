@@ -13,6 +13,7 @@ import { maintenanceRoutes } from "./api/maintenance.ts";
 import { telemetryRoutes } from "./api/telemetry.ts";
 import { tripRoutes } from "./api/trips.ts";
 import { userRoutes } from "./api/users.ts";
+import { valuationRoutes } from "./api/valuations.ts";
 import { vehicleRoutes } from "./api/vehicles.ts";
 import { workOrderRoutes } from "./api/work-orders.ts";
 import { hashPassword, verifyPassword, type Passwords } from "./auth.ts";
@@ -77,6 +78,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   app.route("/api/auth", authRoutes());
   app.route("/api/users", userRoutes());
   app.route("/api/vehicles", vehicleRoutes());
+  app.route("/api", valuationRoutes());
   app.route("/api/drivers", driverRoutes());
   // Los historiales de /api/vehicles/{id} y /api/drivers/{id}, y /api/assignments.
   app.route("/api", assignmentRoutes());

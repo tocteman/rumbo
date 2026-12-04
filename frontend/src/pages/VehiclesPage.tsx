@@ -172,6 +172,7 @@ function FleetCards({ vehicles }: { vehicles: FleetVehicle[] }) {
                   state={vehicle.state}
                   health={vehicle.worst_service?.status ?? 'ok'}
                   note={tileNote(vehicle)}
+                  valuation={vehicle.valuation}
                 />
               ))}
             </div>

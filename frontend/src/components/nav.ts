@@ -8,7 +8,7 @@ export type NavBadge = { count: keyof NavCounts; alert: boolean }
 
 export type NavItem = { to: string; label: string; icon: Icon; end?: boolean; badge?: NavBadge }
 
-/** Secciones del menú lateral: el taller (lo que se decide y se repara) y la flota. */
+/** Secciones del menú lateral: taller y flota. */
 export const navGroups: { label?: string; items: NavItem[] }[] = [
   {
     label: 'Taller',

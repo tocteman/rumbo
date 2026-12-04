@@ -23,6 +23,12 @@ export type VehicleType = (typeof VEHICLE_TYPES)[number];
 export const VEHICLE_STATUSES = ["active", "in_shop", "out_of_service", "retired"] as const;
 export type VehicleStatus = (typeof VEHICLE_STATUSES)[number];
 
+export const VALUATION_CONFIDENCES = ["high", "medium", "low"] as const;
+export type ValuationConfidence = (typeof VALUATION_CONFIDENCES)[number];
+
+export const VALUATION_METHODS = ["comparable_ads", "adjusted_estimate"] as const;
+export type ValuationMethod = (typeof VALUATION_METHODS)[number];
+
 export const BASES = ["Cuenca", "Guayaquil"] as const;
 export type Base = (typeof BASES)[number];
 
@@ -115,6 +121,26 @@ export const vehicles = sqliteTable("vehicles", {
     .$defaultFn(() => "active"),
   created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
 });
+
+export const vehicle_valuations = sqliteTable(
+  "vehicle_valuations",
+  {
+    id: integer("id").primaryKey(),
+    vehicle_id: integer("vehicle_id")
+      .notNull()
+      .references(() => vehicles.id, { onDelete: "cascade" }),
+    estimated_value_cents: integer("estimated_value_cents").notNull(),
+    valued_on: text("valued_on").notNull(),
+    odometer_km: integer("odometer_km").notNull(),
+    confidence: text("confidence", { enum: VALUATION_CONFIDENCES }).notNull(),
+    method: text("method", { enum: VALUATION_METHODS }).notNull(),
+    notes: text("notes")
+      .notNull()
+      .$defaultFn(() => ""),
+    created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
+  },
+  (t) => [index("ix_vehicle_valuations_vehicle_id_valued_on").on(t.vehicle_id, t.valued_on)],
+);
 
 export const maintenance_plans = sqliteTable(
   "maintenance_plans",

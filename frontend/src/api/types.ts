@@ -25,6 +25,18 @@ export type Vehicle = {
   created_at: string
 }
 
+export type VehicleValuation = {
+  id: number
+  vehicle_id: number
+  estimated_value_usd: string
+  valued_on: string
+  odometer_km: number
+  confidence: 'high' | 'medium' | 'low'
+  method: 'comparable_ads' | 'adjusted_estimate'
+  notes: string
+  created_at: string
+}
+
 export type MaintenanceKind = 'oil' | 'brakes' | 'clutch' | 'tires' | 'alignment' | 'general'
 
 export type MaintenancePlan = {

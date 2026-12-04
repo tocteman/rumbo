@@ -8,12 +8,13 @@
 import fs from "node:fs";
 import { and, asc, count, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
-import { hashPassword } from "./auth.ts";
+import { createApiToken, hashPassword } from "./auth.ts";
 import { addDays, daysBetween, localToday, utcNow } from "./clock.ts";
 import { ConfigError, loadConfig, PRODUCTION_PASSWORD_COST, readEnv } from "./config.ts";
 import { openDb, type Db } from "./db/index.ts";
 import { migrateDb } from "./db/migrate.ts";
 import {
+  api_tokens,
   assignments,
   drivers,
   maintenance_plans,
@@ -150,6 +151,7 @@ const GO_LIVE = "2026-01-26";
 const TABLES: readonly (readonly [string, SQLiteTable])[] = [
   ["users", users],
   ["sessions", sessions],
+  ["api_tokens", api_tokens],
   ["vehicles", vehicles],
   ["maintenance_plans", maintenance_plans],
   ["maintenance_records", maintenance_records],
@@ -191,6 +193,7 @@ export async function seedDemo(db: Db, at: { today: string; now: Date }): Promis
   const rng = createRng(2026);
   db.transaction((tx) => {
     const seeded = seedUsers(tx, passwordHash, now);
+    seedApiTokens(tx, seeded);
     const fleet = seedVehicles(tx, rng, today);
     const plans = seedMaintenancePlans(tx, rng, today, now, fleet);
     const records = seedMaintenanceRecords(tx, rng, today, now, plans, fleet);
@@ -279,6 +282,24 @@ function seedUsers(tx: Tx, passwordHash: string, now: Date): User[] {
       .returning()
       .get(),
   );
+}
+
+/**
+ * Los tokens del MCP de los usuarios demo. Fijos, como su contraseña: cualquiera que
+ * clone el repo conecta un agente sin pasos extra. Dan el mismo acceso que la
+ * contraseña demo, que ya está en el README. No usan el azar: las placas no cambian.
+ */
+export const DEV_TOKENS = {
+  "admin@rumbo.ec": "rumbo-dev-admin",
+  "flota@rumbo.ec": "rumbo-dev-flota",
+  "taller@rumbo.ec": "rumbo-dev-taller",
+} as const;
+
+function seedApiTokens(tx: Tx, seeded: User[]): void {
+  for (const user of seeded) {
+    const token = DEV_TOKENS[user.email as keyof typeof DEV_TOKENS];
+    if (token) createApiToken(tx, user.id, "Desarrollo", token);
+  }
 }
 
 function makePlate(rng: Rng, base: Base, taken: Set<string>): string {

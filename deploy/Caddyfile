@@ -10,6 +10,15 @@ rumbo.167-233-243-251.sslip.io {
         }
     }
 
+    # El MCP: tampoco se comprime. Hoy responde JSON de una vez, pero el transporte
+    # «streamable» del protocolo también puede mandar un stream de eventos.
+    @mcp path /mcp /mcp/*
+    handle @mcp {
+        reverse_proxy 127.0.0.1:8083 {
+            flush_interval -1
+        }
+    }
+
     handle {
         encode zstd gzip
         reverse_proxy 127.0.0.1:8083

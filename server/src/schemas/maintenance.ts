@@ -1,10 +1,10 @@
 import { z } from "zod";
-import type { MaintenanceKind } from "../db/schema.ts";
+import { BASES, MAINTENANCE_KINDS, type MaintenanceKind } from "../db/schema.ts";
 import { fail } from "../errors.ts";
 import { MoneyError, toCents } from "../money.ts";
 import { KINDS, type PlanFields } from "../services/maintenance.ts";
 import type { Vehicle } from "../services/vehicles.ts";
-import { idParam, pageQuery } from "./common.ts";
+import { checkPeriod, idParam, int, intField, pageQuery, periodQuery } from "./common.ts";
 
 // El formulario del mantenimiento manda los números como texto y "" cuando un campo
 // está vacío. Por eso el cuerpo no pasa por un esquema de tipos estricto: zod solo
@@ -20,6 +20,18 @@ export const fleetQuery = z.object({
   status: z.string().optional(),
   ...pageQuery,
 });
+
+/** GET /api/maintenance/records: los registros de toda la flota. */
+export const recordListQuery = z
+  .object({
+    // 0 se ignora, como en las otras listas.
+    vehicle_id: intField(int()).optional(),
+    kind: z.enum(MAINTENANCE_KINDS).optional(),
+    base: z.enum(BASES).optional(),
+    ...periodQuery,
+    ...pageQuery,
+  })
+  .superRefine(checkPeriod);
 
 /** Cualquier objeto JSON; los campos los leen las funciones de abajo. */
 export const jsonObject = z.looseObject({});

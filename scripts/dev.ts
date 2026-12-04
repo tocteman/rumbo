@@ -7,8 +7,10 @@
 // Windows, sin bash.
 
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { freePair } from "./free-ports.ts";
 
 const REPO = path.resolve(import.meta.dirname, "..");
@@ -56,6 +58,24 @@ try {
 
 if (!existsSync(config.databasePath)) console.log("==> No hay base todavía: corre npm run seed");
 
+const DEV_TOKEN = "rumbo-dev-flota";
+
+/**
+ * ¿La base tiene el token de desarrollo que imprime la línea del agente? Una base
+ * sembrada antes del MCP no lo tiene: el servidor la migra, pero no la vuelve a sembrar.
+ */
+function hasDevToken(file: string): boolean {
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    const table = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'api_tokens'").get();
+    if (!table) return false;
+    const hash = createHash("sha256").update(DEV_TOKEN).digest("hex");
+    return db.prepare("SELECT 1 FROM api_tokens WHERE token_hash = ? AND revoked_at IS NULL").get(hash) !== undefined;
+  } finally {
+    db.close();
+  }
+}
+
 let api: number;
 let web: number;
 try {
@@ -67,6 +87,15 @@ try {
 
 console.log(`==> Rumbo en http://${path.basename(REPO)}.localhost:${web} (API en el puerto ${api})`);
 console.log(`==> Simulador: npm run simulate -- --url http://127.0.0.1:${api}`);
+// El token es el de flota@rumbo.ec, que siembra el seed (README, «Conectar un agente»).
+console.log(
+  `==> Agente: claude mcp add --transport http rumbo http://127.0.0.1:${api}/mcp ` +
+    `--header "Authorization: Bearer ${DEV_TOKEN}"`,
+);
+if (existsSync(config.databasePath) && !hasDevToken(config.databasePath)) {
+  console.log(`==> Tu base es de antes del MCP: no tiene el token ${DEV_TOKEN} y el agente recibiría 401.`);
+  console.log("    Detén npm run dev, corre npm run seed (rehace los datos de prueba) y vuelve a arrancar.");
+}
 
 // Los dos con el mismo node, no con npm: en Windows npm es un .cmd que no se lanza
 // sin shell.

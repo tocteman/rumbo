@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { addDays, daysBetween, localToday, toLocalDate, utcNow } from "../src/clock.ts";
+import { addDays, daysBetween, localToday, startOfLocalDay, toLocalDate, utcNow } from "../src/clock.ts";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -65,5 +65,17 @@ describe("daysBetween", () => {
 
   test("is negative when to is before from", () => {
     expect(daysBetween("2026-12-02", "2026-11-30")).toBe(-2);
+  });
+});
+
+describe("startOfLocalDay", () => {
+  test("is 05:00 UTC of the same day: midnight in Ecuador", () => {
+    expect(startOfLocalDay("2026-11-30").toISOString()).toBe("2026-11-30T05:00:00.000Z");
+  });
+
+  test("its instant is that Ecuador day, and one millisecond before is the day before", () => {
+    const start = startOfLocalDay("2026-03-01");
+    expect(toLocalDate(start)).toBe("2026-03-01");
+    expect(toLocalDate(new Date(start.getTime() - 1))).toBe("2026-02-28");
   });
 });

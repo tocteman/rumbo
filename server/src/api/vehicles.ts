@@ -1,43 +1,23 @@
-import { and, asc, count, desc, eq, ne, type SQL } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type { AppEnv } from "../app.ts";
 import { FLEET_MANAGERS, requireRole, requireSession } from "../auth.ts";
 import { localToday } from "../clock.ts";
 import { odometer_readings, vehicles } from "../db/schema.ts";
-import { matchesAny } from "../db/search.ts";
 import { fail, validate } from "../errors.ts";
 import { odometerReadingIn, vehicleCreate, vehicleListQuery, vehicleParam, vehicleUpdate } from "../schemas/vehicles.ts";
 import { closeCurrentAssignment } from "../services/assignments.ts";
 import { readingOut, recordReading } from "../services/odometer.ts";
-import { getVehicleOr404, vehicleOut } from "../services/vehicles.ts";
+import { getVehicleOr404, listVehicles, vehicleOut } from "../services/vehicles.ts";
 
 /** /api/vehicles: la flota y las lecturas del odómetro. */
 export function vehicleRoutes(): Hono<AppEnv> {
   const routes = new Hono<AppEnv>();
   const fleetManager = [requireSession, requireRole(...FLEET_MANAGERS)] as const;
 
-  routes.get("/", requireSession, validate({ query: vehicleListQuery }), (c) => {
-    const { db } = c.var;
-    const query = c.req.valid("query");
-    const conditions: (SQL | undefined)[] = [
-      // Los dados de baja solo aparecen si se filtra por ese estado.
-      query.status ? eq(vehicles.status, query.status) : ne(vehicles.status, "retired"),
-      query.base ? eq(vehicles.base, query.base) : undefined,
-      query.type ? eq(vehicles.type, query.type) : undefined,
-      matchesAny(query.q, [vehicles.plate, vehicles.make, vehicles.model]),
-    ];
-    const where = and(...conditions);
-    const total = db.select({ n: count() }).from(vehicles).where(where).get()?.n ?? 0;
-    const items = db
-      .select()
-      .from(vehicles)
-      .where(where)
-      .orderBy(asc(vehicles.plate))
-      .limit(query.page_size)
-      .offset((query.page - 1) * query.page_size)
-      .all();
-    return c.json({ items: items.map(vehicleOut), total, page: query.page, page_size: query.page_size });
-  });
+  routes.get("/", requireSession, validate({ query: vehicleListQuery }), (c) =>
+    c.json(listVehicles(c.var.db, c.req.valid("query"))),
+  );
 
   routes.post("/", ...fleetManager, validate({ json: vehicleCreate }), (c) => {
     const { db } = c.var;

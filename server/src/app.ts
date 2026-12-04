@@ -10,6 +10,7 @@ import { incidentRoutes } from "./api/incidents.ts";
 import { driverRoutes } from "./api/drivers.ts";
 import { HEARTBEAT_MS, liveRoutes } from "./api/live.ts";
 import { maintenanceRoutes } from "./api/maintenance.ts";
+import { mcpRoutes } from "./api/mcp.ts";
 import { telemetryRoutes } from "./api/telemetry.ts";
 import { tripRoutes } from "./api/trips.ts";
 import { userRoutes } from "./api/users.ts";
@@ -88,6 +89,8 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   app.route("/api/incidents", incidentRoutes());
   app.route("/api/telemetry", telemetryRoutes());
   app.route("/api/live", liveRoutes({ heartbeatMs: options.heartbeatMs ?? HEARTBEAT_MS }));
+  // El MCP: los agentes entran con un token personal, no con la cookie.
+  app.route("/mcp", mcpRoutes());
 
   // La SPA va al final: atrapa todo lo que no es de la API.
   if (isDirectory(config.frontendDist)) serveSpa(app, config.frontendDist);
@@ -97,9 +100,9 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
 
 /**
  * localhost a secas comparte cookies con otras apps locales: redirige a
- * <carpeta>.localhost. El GPS (y el simulador) no usa cookies y llama a 127.0.0.1
- * tal cual: no se redirige. Corre también en producción, donde detrás de Caddy el
- * Host es el dominio público.
+ * <carpeta>.localhost. El GPS (y el simulador) y el MCP no usan cookies y llaman a
+ * 127.0.0.1 tal cual: no se redirigen. Un cliente MCP podría no seguir un 307. Corre
+ * también en producción, donde detrás de Caddy el Host es el dominio público.
  */
 export function redirectBareLocalhost(devHost: string): MiddlewareHandler {
   return async (c, next) => {
@@ -108,10 +111,14 @@ export function redirectBareLocalhost(devHost: string): MiddlewareHandler {
     const url = new URL(c.req.url);
     const [hostname, port] = splitHost(host);
     const bare = hostname === "localhost" || hostname === "127.0.0.1";
-    if (!bare || url.pathname.startsWith("/api/telemetry/")) return next();
+    if (!bare || url.pathname.startsWith("/api/telemetry/") || isMcp(url.pathname)) return next();
     const target = `${url.protocol}//${devHost}${port ? `:${port}` : ""}${url.pathname}${url.search}`;
     return c.redirect(target, 307);
   };
+}
+
+function isMcp(pathname: string): boolean {
+  return pathname === "/mcp" || pathname.startsWith("/mcp/");
 }
 
 // "localhost:8000" → ["localhost", "8000"]; "localhost" → ["localhost", ""].

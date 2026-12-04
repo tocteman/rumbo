@@ -115,6 +115,79 @@ Habla con la API por HTTP con la clave del equipo, `RUMBO_DEVICE_KEY` (en desarr
 `rumbo-dev-gps`). En producción la clave se define en el entorno del servicio y el
 simulador la lee de la misma variable.
 
+## Conectar un agente
+
+Rumbo tiene un servidor MCP en `/mcp`: herramientas que un agente (Claude Code, por
+ejemplo) puede llamar para consultar la flota. Solo leen. Cada herramienta actúa como
+el usuario dueño del token, con los permisos de su rol.
+
+`npm run dev` imprime el comando para conectar un agente a esta carpeta, con su
+puerto:
+
+```sh
+claude mcp add --transport http rumbo http://127.0.0.1:8000/mcp --header "Authorization: Bearer rumbo-dev-flota"
+```
+
+**Si tu base es de antes del MCP,** no tiene los tokens y el agente recibe 401
+(`npm run dev` lo avisa). Detén `npm run dev`, corre `npm run seed`, que rehace los
+datos de prueba, y vuelve a arrancarlo.
+
+El seed deja un token fijo para cada usuario demo, como su contraseña:
+`rumbo-dev-admin`, `rumbo-dev-flota` y `rumbo-dev-taller`. Para otro usuario, crea uno:
+
+```sh
+npm run token -- byron.guaman@rumbo.ec "Claude Code de Byron"
+```
+
+El token se muestra una sola vez; en la base queda solo su SHA-256.
+
+**Prueba desde otra sesión, en otra carpeta.** Dentro del repo, el agente puede leer
+el código o la base y contestar sin usar la herramienta. En una carpeta vacía, la
+herramienta es lo único que tiene. `claude mcp add` registra el servidor solo para la
+carpeta donde lo corres:
+
+```sh
+mkdir ~/gerencia
+cd ~/gerencia
+claude mcp add --transport http rumbo http://127.0.0.1:8000/mcp --header "Authorization: Bearer rumbo-dev-flota"
+claude
+```
+
+**Después de cambiar una herramienta**, el servidor se reinicia solo, pero la sesión
+del agente guarda la lista vieja: en Claude Code, `/mcp` y reconecta.
+
+**Sin agente**, para ver qué devuelve una herramienta:
+`npx @modelcontextprotocol/inspector`, con la URL y la cabecera.
+
+### Escribir una herramienta
+
+Una por archivo en `server/src/mcp/tools/`, agregada a la lista de
+`server/src/mcp/tools/index.ts`. `search-vehicles.ts` es el ejemplo.
+
+- El nombre, en inglés y en `snake_case`: `search_vehicles`.
+- La descripción, y la de cada parámetro, en español: las lee un modelo al que le
+  hablan en español. Di qué devuelve y cuándo usarla.
+- Los parámetros, con zod.
+- La lógica no se copia de la ruta: llama a la misma función de `server/src/services/`
+  que usa la ruta REST.
+- Los permisos son los de la ruta REST equivalente: si la ruta pide un rol, usa
+  `forbidden(user, roles)` de `server/src/mcp/server.ts`.
+- Solo lee: `annotations: { readOnlyHint: true }`. Un test falla si una herramienta
+  no lo dice.
+- Devuelve con `jsonResult(…)`, con las mismas claves que la API.
+
+### En producción
+
+La URL es `https://rumbo.167-233-243-251.sslip.io/mcp`. La base de producción no se
+vuelve a sembrar al desplegar: no tiene los tokens fijos de los usuarios demo. Cada
+token se crea en el servidor, con la base de producción y con el usuario `rumbo`:
+
+```sh
+ssh root@167.233.243.251 'cd /opt/rumbo/server && runuser -u rumbo -- env RUMBO_DATABASE_PATH=/var/lib/rumbo/rumbo.db node src/token.ts <correo> "<para qué es>"'
+```
+
+Sin `RUMBO_DATABASE_PATH`, el script crearía una base vacía al lado del código.
+
 ## Tests y lint
 
 ```sh

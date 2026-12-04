@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { PRIORITIES, WORK_ORDER_STATUSES } from "../db/schema.ts";
+import { BASES, PRIORITIES, WORK_ORDER_STATUSES } from "../db/schema.ts";
 import { MoneyError, toCents } from "../money.ts";
-import { idParam, int, intField, pageQuery } from "./common.ts";
+import { checkPeriod, idParam, int, intField, pageQuery, periodQuery } from "./common.ts";
 
 const description = z.string().min(1).max(500);
 const priority = z.enum(PRIORITIES);
@@ -39,14 +39,18 @@ export const orderParam = z.object({ order_id: idParam() });
 /** Las columnas por las que se ordena la lista; sin `sort`, la más nueva primero. */
 export const ORDER_SORTS = ["number", "plate", "description", "priority", "assignee", "opened_at", "total", "status"] as const;
 
-export const orderListQuery = z.object({
-  status: z.enum(WORK_ORDER_STATUSES).optional(),
-  // 0 se ignora, como hoy.
-  vehicle_id: id.optional(),
-  sort: z.enum(ORDER_SORTS).optional(),
-  dir: z.enum(["asc", "desc"]).default("asc"),
-  ...pageQuery,
-});
+export const orderListQuery = z
+  .object({
+    status: z.enum(WORK_ORDER_STATUSES).optional(),
+    // 0 se ignora, como hoy.
+    vehicle_id: id.optional(),
+    base: z.enum(BASES).optional(),
+    sort: z.enum(ORDER_SORTS).optional(),
+    dir: z.enum(["asc", "desc"]).default("asc"),
+    ...periodQuery,
+    ...pageQuery,
+  })
+  .superRefine(checkPeriod);
 
 export const workOrderCreate = z.strictObject({
   vehicle_id: id,

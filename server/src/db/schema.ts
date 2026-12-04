@@ -101,6 +101,25 @@ export const sessions = sqliteTable(
   (t) => [primaryKey({ columns: [t.token] }), index("ix_sessions_user_id").on(t.user_id)],
 );
 
+// Los tokens personales con que un agente entra al MCP (/mcp). Se guarda el SHA-256
+// del token, nunca el token: se muestra una sola vez, al crearlo.
+export const api_tokens = sqliteTable(
+  "api_tokens",
+  {
+    id: integer("id").primaryKey(),
+    user_id: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    token_hash: text("token_hash").notNull().unique(),
+    prefix: text("prefix").notNull(),
+    created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
+    last_used_at: utcDateTime("last_used_at"),
+    revoked_at: utcDateTime("revoked_at"),
+  },
+  (t) => [index("ix_api_tokens_user_id").on(t.user_id)],
+);
+
 export const vehicles = sqliteTable("vehicles", {
   id: integer("id").primaryKey(),
   plate: text("plate").notNull().unique(),

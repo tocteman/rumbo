@@ -9,6 +9,8 @@ import { dropDb, seededDb, test } from "./helpers.ts";
 // Tablas ("tabla") o columnas ("tabla.columna") que los datos demo dejan vacías a
 // propósito. Cada una, con su razón.
 const NO_DEMO_DATA: Record<string, string> = {
+  "api_tokens.last_used_at": "se llena cuando un agente usa el token",
+  "api_tokens.revoked_at": "solo lo tienen los tokens revocados",
   sessions: "se crean al iniciar sesión",
   trip_positions: "las manda el GPS (o el simulador) con la app andando",
 };

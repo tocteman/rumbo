@@ -13,11 +13,13 @@ import {
   jsonObject,
   parsePlanId,
   planParam,
+  recordListQuery,
   vehicleParam,
 } from "../schemas/maintenance.ts";
 import {
   createDefaultPlans,
   fleetPlans,
+  fleetRecords,
   getPlanOr404,
   insertPlan,
   KINDS,
@@ -96,6 +98,11 @@ export function maintenanceRoutes(): Hono<AppEnv> {
     const vehicle = getVehicleOr404(db, c.req.valid("param").vehicle_id);
     return c.json(recordsForVehicle(db, vehicle.id).map(recordOut));
   });
+
+  // Los registros de toda la flota, por fecha, vehículo, tipo o sede.
+  routes.get("/records", requireSession, validate({ query: recordListQuery }), (c) =>
+    c.json(fleetRecords(c.var.db, c.req.valid("query"))),
+  );
 
   // Cualquier rol registra un servicio hecho, el mecánico también.
   routes.post("/records", requireSession, validate({ json: jsonObject }), (c) => {

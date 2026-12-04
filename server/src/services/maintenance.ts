@@ -2,10 +2,11 @@
 // de cada plan y el registro de un servicio hecho. Lo usan las rutas de
 // /api/maintenance, el tablero, las órdenes de trabajo y el seed.
 
-import { and, asc, desc, eq, lte, lt, ne, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, lte, lt, ne, type SQL } from "drizzle-orm";
 import { daysBetween, utcNow } from "../clock.ts";
 import type { Db, Tx } from "../db/index.ts";
 import {
+  type Base,
   maintenance_plans,
   maintenance_records,
   odometer_readings,
@@ -13,6 +14,7 @@ import {
   type MaintenanceKind,
   type VehicleType,
 } from "../db/schema.ts";
+import { dayIn, type Period } from "../db/period.ts";
 import { matchesAny } from "../db/search.ts";
 import { fail } from "../errors.ts";
 import { fromCents } from "../money.ts";
@@ -279,6 +281,49 @@ export function recordsForVehicle(db: Db | Tx, vehicleId: number): MaintenanceRe
     .where(eq(maintenance_records.vehicle_id, vehicleId))
     .orderBy(desc(maintenance_records.performed_on), desc(maintenance_records.id))
     .all();
+}
+
+export type RecordFilters = Period & {
+  vehicle_id?: number | undefined;
+  kind?: MaintenanceKind | undefined;
+  base?: Base | undefined;
+  page: number;
+  page_size: number;
+};
+
+/**
+ * Los registros de toda la flota, del más reciente al más antiguo, cada uno con la
+ * placa de su vehículo. `from` y `to` filtran por `performed_on`.
+ */
+export function fleetRecords(db: Db | Tx, filters: RecordFilters) {
+  const where = and(
+    filters.vehicle_id ? eq(maintenance_records.vehicle_id, filters.vehicle_id) : undefined,
+    filters.kind ? eq(maintenance_records.kind, filters.kind) : undefined,
+    filters.base ? eq(vehicles.base, filters.base) : undefined,
+    dayIn(maintenance_records.performed_on, filters),
+  );
+  const total =
+    db
+      .select({ n: count() })
+      .from(maintenance_records)
+      .innerJoin(vehicles, eq(vehicles.id, maintenance_records.vehicle_id))
+      .where(where)
+      .get()?.n ?? 0;
+  const rows = db
+    .select({ record: maintenance_records, plate: vehicles.plate })
+    .from(maintenance_records)
+    .innerJoin(vehicles, eq(vehicles.id, maintenance_records.vehicle_id))
+    .where(where)
+    .orderBy(desc(maintenance_records.performed_on), desc(maintenance_records.id))
+    .limit(filters.page_size)
+    .offset((filters.page - 1) * filters.page_size)
+    .all();
+  return {
+    items: rows.map(({ record, plate }) => ({ ...recordOut(record), plate })),
+    total,
+    page: filters.page,
+    page_size: filters.page_size,
+  };
 }
 
 // ---------------------------------------------------------------------------

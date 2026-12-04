@@ -30,6 +30,7 @@ test("the template has the tables and the migrations table", ({ db }) => {
     .map((row) => row.name);
   expect(tables).toEqual([
     "__drizzle_migrations",
+    "api_tokens",
     "assignments",
     "drivers",
     "maintenance_plans",

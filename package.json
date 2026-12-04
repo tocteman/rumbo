@@ -11,6 +11,7 @@
     "check": "npm test && npm run lint",
     "test:e2e": "npm --prefix e2e test --",
     "seed": "npm --prefix server run seed",
+    "token": "node server/src/token.ts",
     "simulate": "node server/src/simulator.ts",
     "build": "npm --prefix frontend run build",
     "start": "npm --prefix server start",

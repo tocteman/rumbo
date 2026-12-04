@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, sql, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
 import type { AppEnv } from "../app.ts";
 import { FLEET_MANAGERS, requireRole, requireSession } from "../auth.ts";
+import { anyInstantIn } from "../db/period.ts";
 import { users, vehicles, work_orders } from "../db/schema.ts";
 import { fail, validate } from "../errors.ts";
 import {
@@ -42,7 +43,8 @@ export function workOrderRoutes(): Hono<AppEnv> {
     return c.json(mechanics);
   });
 
-  // Un mecánico solo ve las que tiene asignadas.
+  // Un mecánico solo ve las que tiene asignadas. Con `from` y `to`, las órdenes que
+  // se movieron en el periodo: abiertas, empezadas, completadas o canceladas en él.
   routes.get("/", requireSession, validate({ query: orderListQuery }), (c) => {
     const { db, user } = c.var;
     const query = c.req.valid("query");
@@ -50,9 +52,20 @@ export function workOrderRoutes(): Hono<AppEnv> {
       user.role === "mechanic" ? eq(work_orders.assignee_id, user.id) : undefined,
       query.status ? eq(work_orders.status, query.status) : undefined,
       query.vehicle_id ? eq(work_orders.vehicle_id, query.vehicle_id) : undefined,
+      query.base ? eq(vehicles.base, query.base) : undefined,
+      anyInstantIn(
+        [work_orders.opened_at, work_orders.started_at, work_orders.completed_at, work_orders.cancelled_at],
+        query,
+      ),
     ];
     const where = and(...conditions);
-    const total = db.select({ n: count() }).from(work_orders).where(where).get()?.n ?? 0;
+    const total =
+      db
+        .select({ n: count() })
+        .from(work_orders)
+        .innerJoin(vehicles, eq(vehicles.id, work_orders.vehicle_id))
+        .where(where)
+        .get()?.n ?? 0;
     const rows = selectOrders(db)
       .where(where)
       .orderBy(...orderOrder(query.sort, query.dir), desc(work_orders.number))

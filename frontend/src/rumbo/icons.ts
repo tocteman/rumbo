@@ -26,6 +26,7 @@ import {
   SpeedometerIcon,
   SquaresFourIcon,
   SteeringWheelIcon,
+  TagIcon,
   ThermometerHotIcon,
   TimerIcon,
   TireIcon,
@@ -93,6 +94,7 @@ export const VOCABULARY = {
   llanta: [TireIcon, 'regular', 'Llantas'],
   fecha: [CalendarBlankIcon, 'regular', 'Fecha'],
   costo: [CurrencyDollarIcon, 'regular', 'Costo'],
+  valor: [TagIcon, 'regular', 'Valor de mercado'],
   'tiempo-detenido': [TimerIcon, 'regular', 'Tiempo detenido'],
   ubicacion: [MapPinIcon, 'regular', 'Ubicación'],
   // Acciones

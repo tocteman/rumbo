@@ -171,6 +171,8 @@ export function FleetTile({
   state,
   health,
   note,
+  value,
+  valueMuted = false,
   href,
 }: {
   plate: string
@@ -179,6 +181,8 @@ export function FleetTile({
   state: FleetState
   health: MaintenanceStatus
   note?: string
+  value?: string
+  valueMuted?: boolean
   href: string
 }) {
   const vehicle = STATE[state]
@@ -187,7 +191,7 @@ export function FleetTile({
     <Link
       to={href}
       className={cn('rb-tile', `rb-tile-${vehicle.name}`)}
-      aria-label={`${plate} · ${vehicle.label} · Servicio ${service.label.toLowerCase()}${note ? ` · ${note}` : ''}`}
+      aria-label={`${plate} · ${vehicle.label} · Servicio ${service.label.toLowerCase()}${note ? ` · ${note}` : ''}${value ? ` · Valor ${value}` : ''}`}
     >
       <span className="rb-tile-top">
         <Icon name={TYPE_ICON[type]} size={20} className="rb-tile-type" />
@@ -203,6 +207,7 @@ export function FleetTile({
       <span className="rb-tile-plate">{plate}</span>
       <span className="rb-tile-model">{model}</span>
       {note && <span className="rb-tile-note">{note}</span>}
+      {value && <span className={cn('rb-tile-value', valueMuted && 'rb-tile-value-muted')}>{value}</span>}
     </Link>
   )
 }

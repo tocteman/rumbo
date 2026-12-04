@@ -1,0 +1,41 @@
+﻿Placa;Vehículo;Año;Tipo;Sede;Km;Estado;Valor mercado USD;Método;Confianza;Comparables;Fuente;Nota
+AAR-4803;Hino Dutro 300;2013;Camión liviano;Cuenca;401890;Activo;18400;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;Promedio XZU640L 2022/2023
+ABL-5142;Chevrolet NQR;2013;Camión liviano;Cuenca;428820;Activo;21400;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;NQR 2022 como ancla directa
+ACE-3979;Hino Serie 500 GH;2012;Camión pesado;Cuenca;776800;Dado de baja;18500;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;"GH como prima de GD 500; alto kilometraje castigado aparte; ajuste por estado 50%; castigo por km extremo 85%"
+ACF-8848;Chevrolet NQR;2021;Camión liviano;Cuenca;250670;Activo;31000;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;NQR 2022 como ancla directa
+ADF-7145;Hino Serie 500 GH;2016;Camión pesado;Cuenca;650630;Activo;45600;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;"GH como prima de GD 500; alto kilometraje castigado aparte; castigo por km extremo 85%"
+AGO-4745;Mazda BT-50;2017;Camioneta;Cuenca;241950;Activo;25300;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;BT-50 2022 4x4 con 57 mil km
+AGY-6857;Chevrolet D-Max;2019;Camioneta;Cuenca;205540;Activo;24200;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;"D-Max 2015 4x2 como ancla; 2023 para las nuevas"
+AIM-5923;Hyundai HD78;2017;Camión liviano;Cuenca;347800;Activo;24600;Comparación de mercado;Media;1;Comparables Patiotuerca/Doplim, dic-2026;HD78 como Hino 816 con descuento de marca
+ANX-8366;Hyundai H1;2014;Furgoneta;Cuenca;373910;Activo;17100;Comparación de mercado;Media;3;Comparables Patiotuerca/Doplim, dic-2026;H1 2015 como última referencia publicada
+ANY-4182;Chevrolet N300 Max Cargo;2023;Furgoneta;Cuenca;110660;En taller;12600;Costo de reposición;Baja;0;Comparables Patiotuerca/Doplim, dic-2026;"N300 Max Cargo 2023, 111 mil km; retención 75%"
+AOC-8502;Hyundai H1;2013;Furgoneta;Cuenca;450620;Activo;14300;Comparación de mercado;Media;3;Comparables Patiotuerca/Doplim, dic-2026;"H1 2015 como última referencia publicada; castigo por km extremo 90%"
+AOD-6647;Chevrolet NPR;2020;Camión liviano;Cuenca;271070;Activo;28100;Comparación de mercado;Baja;1;Comparables Patiotuerca/Doplim, dic-2026;"NPR sin comparables 2013-16; NQR 2022 como proxy"
+APN-4910;Toyota Hilux;2021;Camioneta;Cuenca;110410;Activo;41400;Comparación de mercado;Media;1;Comparables Patiotuerca/Doplim, dic-2026;Hilux 2015 DC 4x4 diésel como ancla
+APZ-4266;Chevrolet NHR;2015;Camión liviano;Cuenca;416290;En taller;16300;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;"NHR con NLR 511 EIV 2022 como proxy; ajuste por estado 93%"
+AUV-6748;Hyundai HD78;2018;Camión liviano;Cuenca;282470;Activo;26100;Comparación de mercado;Media;1;Comparables Patiotuerca/Doplim, dic-2026;HD78 como Hino 816 con descuento de marca
+AUY-9479;Hino Serie 500 GH;2012;Camión pesado;Cuenca;856530;Dado de baja;18000;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;"GH como prima de GD 500; alto kilometraje castigado aparte; ajuste por estado 50%; castigo por km extremo 85%"
+AVH-9267;Hino Serie 500 GH;2017;Camión pesado;Cuenca;432820;En taller;56000;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;"GH como prima de GD 500; alto kilometraje castigado aparte; ajuste por estado 93%"
+AXW-9671;Chevrolet NPR;2020;Camión liviano;Cuenca;274390;Activo;28100;Comparación de mercado;Baja;1;Comparables Patiotuerca/Doplim, dic-2026;"NPR sin comparables 2013-16; NQR 2022 como proxy"
+AZR-6662;Chevrolet FVR;2022;Camión pesado;Cuenca;248010;Activo;68900;Comparación de mercado;Media;1;Comparables Patiotuerca/Doplim, dic-2026;FVR 2024 con 34 km como ancla de calle
+GAG-8453;Chevrolet NPR;2025;Camión liviano;Guayaquil;64540;Activo;32600;Comparación de mercado;Baja;1;Comparables Patiotuerca/Doplim, dic-2026;"NPR sin comparables 2013-16; NQR 2022 como proxy; tope 88% del precio nuevo"
+GCY-9342;Hyundai HD120;2017;Camión pesado;Guayaquil;436890;Activo;42300;Comparación de mercado;Baja;1;Comparables Patiotuerca/Doplim, dic-2026;"Sin HD120 publicado; GD 500 con descuento Hyundai"
+GDJ-7034;Mercedes-Benz Sprinter 515;2015;Furgoneta;Guayaquil;355840;Activo;12300;Costo de reposición;Baja;0;Comparables Patiotuerca/Doplim, dic-2026;"Sprinter 2015, 356 mil km; retención 19%"
+GGM-3056;Chevrolet NHR;2020;Camión liviano;Guayaquil;208050;Activo;22800;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;NHR con NLR 511 EIV 2022 como proxy
+GLX-7322;Chevrolet D-Max;2021;Camioneta;Guayaquil;123700;Activo;27500;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;"D-Max 2015 4x2 como ancla; 2023 para las nuevas"
+GME-6630;Chevrolet D-Max;2015;Camioneta;Guayaquil;253640;Activo;19500;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;"D-Max 2015 4x2 como ancla; 2023 para las nuevas"
+GND-9867;JAC N80;2013;Camión liviano;Guayaquil;515460;Activo;7600;Comparación de mercado;Baja;1;Comparables Patiotuerca/Doplim, dic-2026;"JAC HFC1035KD como ancla de clase; castigo por km extremo 90%"
+GNU-7909;Hyundai HD120;2022;Camión pesado;Guayaquil;259970;Activo;54300;Comparación de mercado;Baja;1;Comparables Patiotuerca/Doplim, dic-2026;"Sin HD120 publicado; GD 500 con descuento Hyundai; tope 88% del precio nuevo"
+GRT-2205;Chevrolet NHR;2024;Camión liviano;Guayaquil;87880;Activo;26500;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;"NHR con NLR 511 EIV 2022 como proxy; tope 90% del precio nuevo"
+GVT-2438;Toyota Hilux;2022;Camioneta;Guayaquil;99890;Activo;43500;Comparación de mercado;Media;1;Comparables Patiotuerca/Doplim, dic-2026;"Hilux 2015 DC 4x4 diésel como ancla; tope 88% del precio nuevo"
+GYP-8508;Mercedes-Benz Sprinter 515;2019;Furgoneta;Guayaquil;274840;Activo;23900;Costo de reposición;Baja;0;Comparables Patiotuerca/Doplim, dic-2026;"Sprinter 2019, 275 mil km; retención 37%"
+GZO-3786;Hino Dutro 300;2014;Camión liviano;Guayaquil;546030;Activo;17000;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;"Promedio XZU640L 2022/2023; castigo por km extremo 90%"
+OCE-2636;Chevrolet NHR;2013;Camión liviano;Guayaquil;479740;Activo;14300;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;"NHR con NLR 511 EIV 2022 como proxy; castigo por km extremo 90%"
+OHM-2596;Chevrolet FVR;2014;Camión pesado;Guayaquil;836680;Activo;34200;Comparación de mercado;Media;1;Comparables Patiotuerca/Doplim, dic-2026;"FVR 2024 con 34 km como ancla de calle; castigo por km extremo 85%"
+OZY-1289;Chevrolet N300 Max Cargo;2024;Furgoneta;Guayaquil;68410;Activo;14800;Costo de reposición;Baja;0;Comparables Patiotuerca/Doplim, dic-2026;"N300 Max Cargo 2024, 68 mil km; retención 82%"
+UFZ-2342;Hino Dutro 300;2019;Camión liviano;Cuenca;245120;Activo;24900;Comparación de mercado;Media;2;Comparables Patiotuerca/Doplim, dic-2026;Promedio XZU640L 2022/2023
+UJB-4592;Chevrolet NPR;2016;Camión liviano;Cuenca;360430;Activo;23400;Comparación de mercado;Baja;1;Comparables Patiotuerca/Doplim, dic-2026;"NPR sin comparables 2013-16; NQR 2022 como proxy"
+UKJ-7689;Mercedes-Benz Sprinter 515;2020;Furgoneta;Cuenca;256740;Activo;25800;Costo de reposición;Baja;0;Comparables Patiotuerca/Doplim, dic-2026;"Sprinter 2020, 257 mil km; retención 40% del costo de reposición"
+UUG-5646;Mercedes-Benz Sprinter 515;2014;Furgoneta;Cuenca;323470;Activo;11600;Costo de reposición;Baja;0;Comparables Patiotuerca/Doplim, dic-2026;"Sprinter 2014, 323 mil km; retención 18%"
+UVF-3895;Chevrolet NPR;2013;Camión liviano;Cuenca;548860;Fuera de servicio;12400;Comparación de mercado;Baja;1;Comparables Patiotuerca/Doplim, dic-2026;"NPR sin comparables 2013-16; NQR 2022 como proxy; ajuste por estado 70%; castigo por km extremo 90%"
+UXA-9716;Chevrolet NPR;2020;Camión liviano;Cuenca;247060;Activo;28300;Comparación de mercado;Baja;1;Comparables Patiotuerca/Doplim, dic-2026;"NPR sin comparables 2013-16; NQR 2022 como proxy"

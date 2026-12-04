@@ -15,6 +15,7 @@ import {
   trip_events,
   trips,
   users,
+  vehicle_valuations,
   vehicles,
   work_orders,
   type IncidentKind,
@@ -22,6 +23,8 @@ import {
   type IncidentStatus,
   type MaintenanceKind,
   type Priority,
+  type ValuationConfidence,
+  type ValuationMethod,
   type VehicleStatus,
   type VehicleType,
   type WorkOrderStatus,
@@ -94,6 +97,20 @@ export type FleetIncident = {
   occurred_at: string;
 };
 
+/** La última valoración de mercado, con la foto de kilometraje y estado que la explica. */
+export type FleetValuation = {
+  id: number;
+  valued_on: string;
+  market_value_usd: string;
+  odometer_km: number;
+  status: VehicleStatus;
+  method: ValuationMethod;
+  confidence: ValuationConfidence;
+  comparables_count: number;
+  source: string;
+  notes: string;
+};
+
 export type FleetVehicle = {
   id: number;
   plate: string;
@@ -116,6 +133,8 @@ export type FleetVehicle = {
   driver: { id: number; name: string; phone: string } | null;
   // El pendiente más grave.
   incident: FleetIncident | null;
+  // La valoración más reciente; null si nunca se valoró.
+  valuation: FleetValuation | null;
 };
 
 export function serviceView(plan: MaintenancePlan, odometerKm: number, today: string): ServiceView {
@@ -161,6 +180,21 @@ export function incidentOf(event: typeof trip_events.$inferSelect): FleetInciden
     place: event.place,
     detail: event.detail,
     occurred_at: event.occurred_at.toISOString(),
+  };
+}
+
+export function valuationView(valuation: typeof vehicle_valuations.$inferSelect): FleetValuation {
+  return {
+    id: valuation.id,
+    valued_on: valuation.valued_on,
+    market_value_usd: fromCents(valuation.market_value_cents),
+    odometer_km: valuation.odometer_km,
+    status: valuation.status,
+    method: valuation.method,
+    confidence: valuation.confidence,
+    comparables_count: valuation.comparables_count,
+    source: valuation.source,
+    notes: valuation.notes,
   };
 }
 
@@ -221,6 +255,14 @@ export function fleetVehicles(db: Db, today: string, ids?: number[]): FleetVehic
       .orderBy(desc(trip_events.occurred_at), desc(trip_events.id))
       .all(),
   );
+  const valuations = byVehicle(
+    db
+      .select()
+      .from(vehicle_valuations)
+      .where(inArray(vehicle_valuations.vehicle_id, vehicleIds))
+      .orderBy(desc(vehicle_valuations.valued_on), desc(vehicle_valuations.id))
+      .all(),
+  );
 
   const items = fleet.map((vehicle): FleetVehicle => {
     const services = (plans.get(vehicle.id) ?? [])
@@ -234,6 +276,7 @@ export function fleetVehicles(db: Db, today: string, ids?: number[]): FleetVehic
       (a, b) => SEVERITY_ORDER[a.severity ?? "can_continue"] - SEVERITY_ORDER[b.severity ?? "can_continue"],
     );
     const incident = incidents[0];
+    const valuation = valuations.get(vehicle.id)?.[0];
     return {
       id: vehicle.id,
       plate: vehicle.plate,
@@ -265,6 +308,7 @@ export function fleetVehicles(db: Db, today: string, ids?: number[]): FleetVehic
         : null,
       driver: driver ? { id: driver.id, name: fullName(driver), phone: driver.phone } : null,
       incident: incident ? incidentOf(incident) : null,
+      valuation: valuation ? valuationView(valuation) : null,
     };
   });
 
@@ -300,6 +344,13 @@ const TIMELINE_INCIDENTS = 3;
  */
 export function vehicleOverview(db: Db, vehicleId: number, today: string) {
   const vehicle = fleetVehicleOr404(db, vehicleId, today);
+  const valuations = db
+    .select()
+    .from(vehicle_valuations)
+    .where(eq(vehicle_valuations.vehicle_id, vehicleId))
+    .orderBy(desc(vehicle_valuations.valued_on), desc(vehicle_valuations.id))
+    .all()
+    .map(valuationView);
   const services = db
     .select()
     .from(maintenance_plans)
@@ -397,6 +448,7 @@ export function vehicleOverview(db: Db, vehicleId: number, today: string) {
 
   return {
     vehicle,
+    valuations,
     services,
     year: {
       km: kmYear,

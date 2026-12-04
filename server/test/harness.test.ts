@@ -40,6 +40,7 @@ test("the template has the tables and the migrations table", ({ db }) => {
     "trip_positions",
     "trips",
     "users",
+    "vehicle_valuations",
     "vehicles",
     "work_orders",
   ]);

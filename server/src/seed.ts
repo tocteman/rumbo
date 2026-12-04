@@ -9,6 +9,7 @@ import fs from "node:fs";
 import { and, asc, count, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { hashPassword } from "./auth.ts";
+import { FLEET_VALUATIONS } from "./data/fleet-valuations.ts";
 import { addDays, daysBetween, localToday, utcNow } from "./clock.ts";
 import { ConfigError, loadConfig, PRODUCTION_PASSWORD_COST, readEnv } from "./config.ts";
 import { openDb, type Db } from "./db/index.ts";
@@ -24,6 +25,7 @@ import {
   trip_positions,
   trips,
   users,
+  vehicle_valuations,
   vehicles,
   work_orders,
   type Base,
@@ -151,6 +153,7 @@ const TABLES: readonly (readonly [string, SQLiteTable])[] = [
   ["users", users],
   ["sessions", sessions],
   ["vehicles", vehicles],
+  ["vehicle_valuations", vehicle_valuations],
   ["maintenance_plans", maintenance_plans],
   ["maintenance_records", maintenance_records],
   ["odometer_readings", odometer_readings],
@@ -199,6 +202,8 @@ export async function seedDemo(db: Db, at: { today: string; now: Date }): Promis
     const history = seedAssignments(tx, rng, today, now, fleet, roster);
     const mechanics = seeded.filter((u) => u.role === "mechanic");
     seedWorkOrders(tx, rng, today, now, fleet, records, mechanics);
+    // Después del taller: la foto guarda el estado que tenía la unidad al valorarla.
+    seedVehicleValuations(tx, fleet, today, now);
     seedTrips(tx, rng, today, now, fleet, history);
     // Con su propio generador: los incidentes no cambian nada de lo sembrado antes.
     seedIncidents(tx, createRng(2027), today, now);
@@ -329,6 +334,36 @@ function seedVehicles(tx: Tx, rng: Rng, today: string): Vehicle[] {
   (oldest[2] as (typeof fleet)[number]).status = "out_of_service";
 
   return fleet.map((vehicle) => tx.insert(vehicles).values(vehicle).returning().get());
+}
+
+/**
+ * Una valoración por vehículo, con la fecha del seed. La data viene del análisis de
+ * comparables de docs/valoracion; si un vehículo no está en el archivo, se queda sin
+ * valoración en vez de inventarle una.
+ */
+function seedVehicleValuations(tx: Tx, fleet: Vehicle[], today: string, now: Date): void {
+  const byPlate = new Map(fleet.map((vehicle) => [vehicle.plate, vehicle]));
+  const rows = FLEET_VALUATIONS.flatMap((valuation) => {
+    const vehicle = byPlate.get(valuation.plate);
+    if (!vehicle) return [];
+    return [
+      {
+        vehicle_id: vehicle.id,
+        valued_on: today,
+        market_value_cents: valuation.market_value_cents,
+        odometer_km: vehicle.odometer_km,
+        status: vehicle.status,
+        method: valuation.method,
+        confidence: valuation.confidence,
+        comparables_count: valuation.comparables_count,
+        source: valuation.source,
+        notes: valuation.notes,
+        created_at: now,
+      },
+    ];
+  });
+
+  if (rows.length > 0) tx.insert(vehicle_valuations).values(rows).run();
 }
 
 /**

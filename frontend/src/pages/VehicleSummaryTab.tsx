@@ -63,6 +63,9 @@ export function VehicleSummaryTab() {
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card>
           <DescriptionList>
+            <DescriptionItem label="VIN o número de chasis">
+              {vehicle.vin ?? <Muted>No registrado</Muted>}
+            </DescriptionItem>
             <DescriptionItem label="Conductor actual">
               {current ? (
                 <Link href={`/conductores/${current.driver_id}`}>{current.driver_name}</Link>

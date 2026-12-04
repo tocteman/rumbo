@@ -17,6 +17,7 @@ export function vehicleOut(vehicle: Vehicle) {
   return {
     id: vehicle.id,
     plate: vehicle.plate,
+    vin: vehicle.vin,
     make: vehicle.make,
     model: vehicle.model,
     year: vehicle.year,

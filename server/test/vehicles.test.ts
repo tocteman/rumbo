@@ -62,6 +62,41 @@ test("plate must be unique", async ({ client, login }) => {
   expect(res.status).toBe(409);
 });
 
+test("VIN is optional, normalized, editable and can be cleared", async ({ client, login }) => {
+  login();
+  const first = await client.post("/api/vehicles", VEHICLE);
+  const second = await client.post("/api/vehicles", { ...VEHICLE, plate: "GBA-1001", vin: null });
+  expect(first.body.vin).toBeNull();
+  expect(second.status).toBe(201);
+  expect(second.body.vin).toBeNull();
+
+  const id = first.body.id;
+  const updated = await client.patch(`/api/vehicles/${id}`, { vin: "  chasis-123  " });
+  expect(updated.status).toBe(200);
+  expect(updated.body.vin).toBe("CHASIS-123");
+  expect((await client.get(`/api/vehicles/${id}`)).body.vin).toBe("CHASIS-123");
+  expect((await client.patch(`/api/vehicles/${id}`, { vin: "chasis-123" })).status).toBe(200);
+  expect((await client.patch(`/api/vehicles/${id}`, { vin: null })).body.vin).toBeNull();
+});
+
+test("VIN must be unique when supplied on create or update", async ({ client, login }) => {
+  login();
+  const first = await client.post("/api/vehicles", { ...VEHICLE, vin: " chasis-123 " });
+  const second = await client.post("/api/vehicles", { ...VEHICLE, plate: "GBA-1001" });
+  expect(first.body.vin).toBe("CHASIS-123");
+
+  const duplicate = await client.post("/api/vehicles", { ...VEHICLE, plate: "GBA-1002", vin: "chasis-123" });
+  expect(duplicate.status).toBe(409);
+  expect(duplicate.body.detail).toContain("VIN o número de chasis");
+  expect((await client.patch(`/api/vehicles/${second.body.id}`, { vin: "chasis-123" })).status).toBe(409);
+  expect((await client.get(`/api/vehicles/${second.body.id}`)).body.vin).toBeNull();
+});
+
+test.for(["  ", "x".repeat(61)])("rejects an invalid VIN", async (vin, { client, login }) => {
+  login();
+  expect((await client.post("/api/vehicles", { ...VEHICLE, vin })).status).toBe(422);
+});
+
 test("plate cannot be changed", async ({ client, login }) => {
   login();
   const vehicleId = (await client.post("/api/vehicles", VEHICLE)).body.id;
@@ -144,6 +179,7 @@ test("create vehicle returns the vehicle", async ({ client, login }) => {
   expect(body).toEqual({
     id: body.id,
     plate: "ABC-1234",
+    vin: null,
     make: "Chevrolet",
     model: "NPR",
     year: 2019,

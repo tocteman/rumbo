@@ -6,6 +6,7 @@ import {
   real,
   sqliteTable,
   text,
+  uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { utcNow } from "../clock.ts";
 
@@ -114,7 +115,8 @@ export const vehicles = sqliteTable("vehicles", {
     .notNull()
     .$defaultFn(() => "active"),
   created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
-});
+  vin: text("vin"),
+}, (t) => [uniqueIndex("vehicles_vin_unique").on(t.vin)]);
 
 export const maintenance_plans = sqliteTable(
   "maintenance_plans",

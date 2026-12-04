@@ -20,6 +20,7 @@ function inYearRange(year: number): boolean {
 const year = intField(int().refine(inYearRange, { error: "Año fuera de rango" }));
 const make = z.string().min(1).max(60);
 const model = z.string().min(1).max(60);
+const vin = z.string().trim().toUpperCase().min(1).max(60).nullable();
 const type = z.enum(VEHICLE_TYPES);
 const base = z.enum(BASES);
 const status = z.enum(VEHICLE_STATUSES);
@@ -36,6 +37,7 @@ export const vehicleListQuery = z.object({
 
 export const vehicleCreate = z.strictObject({
   plate,
+  vin: vin.optional(),
   make,
   model,
   year,
@@ -46,8 +48,9 @@ export const vehicleCreate = z.strictObject({
 });
 
 // La placa no se puede cambiar, y el kilometraje se cambia con una lectura: los
-// dos son campos de más. Ningún campo acepta null (plan §8.9).
+// dos son campos de más. Solo vin acepta null para borrar el valor.
 export const vehicleUpdate = z.strictObject({
+  vin: vin.optional(),
   make: make.optional(),
   model: model.optional(),
   year: year.optional(),

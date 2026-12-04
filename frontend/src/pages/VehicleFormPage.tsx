@@ -10,6 +10,7 @@ import { baseOptions, toOptions, vehicleStatusLabels, vehicleTypeLabels } from '
 
 type FormValues = {
   plate: string
+  vin: string
   make: string
   model: string
   year: string
@@ -21,6 +22,7 @@ type FormValues = {
 
 const emptyForm: FormValues = {
   plate: '',
+  vin: '',
   make: '',
   model: '',
   year: String(new Date().getFullYear()),
@@ -60,7 +62,7 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
 
   const save = useMutation({
     mutationFn: async () => {
-      const body = { ...form, year: Number(form.year), odometer_km: Number(form.odometer_km) }
+      const body = { ...form, vin: form.vin.trim() || null, year: Number(form.year), odometer_km: Number(form.odometer_km) }
       if (editing) {
         // La placa no cambia y el kilometraje se actualiza con lecturas del odómetro.
         const { plate: _plate, odometer_km: _odometer, ...changes } = body
@@ -103,6 +105,12 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
             placeholder="ABC-1234"
             value={form.plate}
             onChange={(e) => set('plate', e.target.value.toUpperCase())}
+          />
+          <Input
+            label="VIN o número de chasis (opcional)"
+            maxLength={60}
+            value={form.vin}
+            onChange={(e) => set('vin', e.target.value.toUpperCase())}
           />
           <Input label="Año" type="number" required value={form.year} onChange={(e) => set('year', e.target.value)} />
           <Input label="Marca" required value={form.make} onChange={(e) => set('make', e.target.value)} />
@@ -158,9 +166,10 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
 
 function toFormValues(vehicle: Vehicle): FormValues {
   // Solo los campos del formulario: la API rechaza los que sobran (id, created_at…).
-  const { plate, make, model, year, type, base, odometer_km, status } = vehicle
+  const { plate, vin, make, model, year, type, base, odometer_km, status } = vehicle
   return {
     plate,
+    vin: vin ?? '',
     make,
     model,
     year: String(year),

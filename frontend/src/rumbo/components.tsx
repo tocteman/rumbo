@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 import type { FleetState, IncidentKind, IncidentSeverity, MaintenanceStatus, ServiceView, VehicleType } from '../api/types'
 import { Badge } from '../components/Badge'
 import { INCIDENT_KIND, SERVICE, serviceDetail, SEVERITY, STATE, TYPE_ICON, wearRatio } from '../lib/fleet'
+import { formatDate, formatMoney } from '../lib/format'
 import { VOCABULARY, type IconName } from './icons'
 
 export function Icon({
@@ -165,6 +166,7 @@ export function WearBar({
 
 /** Un vehículo en la grilla de la flota: placa, modelo, sus dos estados y lo que hay que saber. */
 export function FleetTile({
+  valuation,
   plate,
   model,
   type,
@@ -178,6 +180,7 @@ export function FleetTile({
   type: VehicleType
   state: FleetState
   health: MaintenanceStatus
+  valuation?: { amount_cents: number; status: string; valued_on: string } | null
   note?: string
   href: string
 }) {
@@ -187,7 +190,7 @@ export function FleetTile({
     <Link
       to={href}
       className={cn('rb-tile', `rb-tile-${vehicle.name}`)}
-      aria-label={`${plate} · ${vehicle.label} · Servicio ${service.label.toLowerCase()}${note ? ` · ${note}` : ''}`}
+      aria-label={`${plate} · ${vehicle.label} · Servicio ${service.label.toLowerCase()}${note ? ` · ${note}` : ''} · ${valuation ? `Valor de referencia ${formatMoney(valuation.amount_cents / 100)}` : 'Sin valoración'}`}
     >
       <span className="rb-tile-top">
         <Icon name={TYPE_ICON[type]} size={20} className="rb-tile-type" />
@@ -203,6 +206,9 @@ export function FleetTile({
       <span className="rb-tile-plate">{plate}</span>
       <span className="rb-tile-model">{model}</span>
       {note && <span className="rb-tile-note">{note}</span>}
+      <span className="mt-2 block text-xs text-kumo-subtle" title={valuation ? `Referencia al ${formatDate(valuation.valued_on)}` : undefined}>
+        {valuation ? `Valor ref. ${formatMoney(valuation.amount_cents / 100)}${valuation.status === 'provisional' ? ' · Provisional' : ''}` : 'Sin valoración'}
+      </span>
     </Link>
   )
 }

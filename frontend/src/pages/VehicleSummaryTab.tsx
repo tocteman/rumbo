@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { api } from '../api/client'
 import type { Assignment, OdometerReading, TimelineItem, Vehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
+import { VehicleValuationCard } from '../components/VehicleValuationCard'
 import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
 import { Button, Card, ErrorMessage, Input, Link, Muted } from '../components/ui'
 import { INCIDENT_KIND, INCIDENT_STATUS } from '../lib/fleet'
@@ -40,6 +41,8 @@ export function VehicleSummaryTab() {
           note={year ? `${formatMoney(year.cost_usd)} en 12 meses` : undefined}
         />
       </div>
+
+      <VehicleValuationCard key={vehicle.id} vehicleId={vehicle.id} />
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <Card title="Desgaste">

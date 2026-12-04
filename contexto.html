@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rumbo · Contexto del proyecto</title>
+<style>
+:root{color-scheme:light;--ink:#172c36;--muted:#566b75;--blue:#165bdf;--line:#dce4e9;--paper:#fff;--bg:#f3f6f8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}a{color:var(--blue)}header{background:#112d3b;color:#fff;padding:64px max(24px,calc((100vw - 1080px)/2)) 48px}header p{color:#c9dce4;max-width:700px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}h1{font-size:clamp(42px,8vw,76px);line-height:1.1;margin:18px 0}h2{font-size:27px;line-height:1.3;margin:0 0 18px}h3{font-size:18px;margin:0 0 10px}p{margin:0 0 16px}nav{display:flex;gap:20px;flex-wrap:wrap;margin-top:28px}nav a{color:#d8e8ff;text-underline-offset:5px}main{max-width:1128px;margin:auto;padding:32px 24px 64px}section{margin:32px 0 48px;scroll-margin-top:24px}.stats,.grid{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}.card,.stat{padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}.stat strong{display:block;font-size:30px;line-height:1.2}.stat span,.muted{color:var(--muted)}.card p{margin:0;color:var(--muted)}.flow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:24px;background:#e6eefb;border-radius:14px}.flow b{background:white;padding:12px 18px;border-radius:8px}.flow span{color:var(--blue)}.note{padding:20px 24px;border-left:4px solid var(--blue);background:#eaf0fb;margin-top:20px}.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}table{border-collapse:collapse;width:100%;text-align:left;font-size:15px}th,td{padding:16px 20px;vertical-align:top;border-bottom:1px solid var(--line)}th{background:#eaf0f3}tr:last-child td{border-bottom:0}code{font-size:.88em;background:#e9eef3;border-radius:4px;padding:3px 6px;overflow-wrap:anywhere}pre{padding:20px;background:#112d3b;color:#e8f3fa;border-radius:12px;overflow:auto}pre code{background:transparent;color:inherit;padding:0}li{margin:7px 0}footer{border-top:1px solid var(--line);padding-top:24px;color:var(--muted);font-size:14px}a:focus-visible{outline:3px solid #e3ad31;outline-offset:4px}@media(max-width:700px){.stats,.grid{grid-template-columns:1fr}header{padding-top:40px}.card,.stat{padding:20px}th,td{padding:12px}nav{gap:12px}}@media print{body{background:white;font-size:11pt}header{background:white;color:#172c36;padding:0}header p,nav a{color:#172c36}nav{display:none}main{padding:0}.card,.stat,section{break-inside:avoid}h1{font-size:38pt}.stats,.grid{gap:8px}section{margin:24px 0}pre{background:#eee;color:#111}}
+</style>
+</head>
+<body>
+<header>
+<div class="eyebrow">Transportes Rumbo Austral · Contexto del proyecto</div>
+<h1>Rumbo</h1>
+<p>Una aplicación web para coordinar la flota y el taller: vehículos, conductores, viajes, mantenimiento e incidentes en un mismo lugar.</p>
+<nav aria-label="Secciones"><a href="#alcance">Alcance</a><a href="#arquitectura">Arquitectura</a><a href="#historia">Evolución</a><a href="#archivos">Archivos</a><a href="#validacion">Validación</a><a href="#inicio">Puesta en marcha</a></nav>
+</header>
+<main>
+<div class="stats" aria-label="Datos del repositorio revisado">
+<div class="stat"><strong>245</strong><span>commits: 204 cambios y 41 fusiones</span></div>
+<div class="stat"><strong>310</strong><span>archivos versionados en la revisión</span></div>
+<div class="stat"><strong>04 dic 2026</strong><span>fecha del commit revisado: <code>463d43b</code></span></div>
+</div>
+<section id="alcance">
+<h2>Qué resuelve</h2>
+<p>Organiza la operación de transporte y las tareas del taller. La interfaz está en español y utiliza formatos de Ecuador para fechas, importes y kilometraje.</p>
+<div class="grid">
+<article class="card"><h3>Vehículos y conductores</h3><p>Registro de vehículos, fichas con historial, lecturas del odómetro, conductores y asignaciones.</p></article>
+<article class="card"><h3>Mantenimiento</h3><p>Planes por vehículo, servicios realizados y alertas de vencimiento por fecha o kilometraje.</p></article>
+<article class="card"><h3>Taller e incidentes</h3><p>Órdenes de trabajo, seguimiento de su estado y decisiones sobre incidentes reportados.</p></article>
+<article class="card"><h3>Viajes y carga</h3><p>Registro de viajes, conductor asignado, cliente, carga transportada y peso.</p></article>
+<article class="card"><h3>Seguimiento en vivo</h3><p>Mapa, posiciones GPS, eventos y llegada estimada. Incluye un simulador de telemetría para demostraciones.</p></article>
+<article class="card"><h3>Operación diaria y acceso</h3><p>Portada «Hoy», contadores y alertas. Inicio de sesión y permisos para administrador, jefe de flota y mecánico.</p></article>
+</div>
+</section>
+<section id="arquitectura">
+<h2>Cómo está construido</h2>
+<p>Arquitectura cliente-servidor con un backend monolítico modular y separación flexible por capas. En producción, un mismo proceso sirve la API y el frontend compilado.</p>
+<div class="flow" aria-label="Flujo: React llama por HTTP a Hono, que usa servicios y Drizzle para acceder a SQLite"><b>React</b><span>→ HTTP / JSON →</span><b>Hono + servicios</b><span>→ Drizzle →</span><b>SQLite</b></div>
+<div class="table-wrap" style="margin-top:20px"><table><thead><tr><th>Parte</th><th>Tecnología y función</th></tr></thead><tbody>
+<tr><td>Interfaz</td><td>React, TypeScript, React Router y Vite. Kumo y Tailwind para presentación.</td></tr>
+<tr><td>Datos del navegador</td><td>Fetch y TanStack Query para consultas y caché.</td></tr>
+<tr><td>Servidor</td><td>Node.js 24 o superior, Hono para rutas y Zod para validación.</td></tr>
+<tr><td>Persistencia</td><td>SQLite mediante <code>node:sqlite</code>, Drizzle ORM y migraciones.</td></tr>
+<tr><td>Actualizaciones en vivo</td><td>Server-Sent Events (SSE). La telemetría entra por una API autenticada con clave de equipo.</td></tr>
+<tr><td>Pruebas y despliegue</td><td>Vitest, Playwright y GitHub Actions. Scripts de despliegue con Caddy y servicios systemd.</td></tr>
+</tbody></table></div>
+<p class="note">Las rutas pueden consultar directamente la base de datos; no existe una separación estricta de repositorios. La factoría <code>createApp(db, options)</code> permite inyectar dependencias y probar la API sin abrir puertos.</p>
+</section>
+<section id="historia">
+<h2>Cómo llegó hasta aquí</h2>
+<div class="table-wrap"><table><thead><tr><th>Periodo de 2026</th><th>Avance</th><th>Referencia</th></tr></thead><tbody>
+<tr><td>Enero–marzo</td><td>Base inicial en FastAPI y React; acceso, vehículos y mantenimiento.</td><td><code>68137e1</code> <code>638c104</code> <code>c0dad3c</code></td></tr>
+<tr><td>Abril–agosto</td><td>Roles, usuarios, búsqueda, fichas, kilometraje, conductores y asignaciones.</td><td><code>dcebc63</code> <code>cc63a25</code></td></tr>
+<tr><td>Septiembre–octubre</td><td>Tablero, órdenes de trabajo y viajes; adopción de Kumo y despliegue.</td><td><code>487ec98</code> <code>00e96e5</code> <code>e058899</code></td></tr>
+<tr><td>1 de diciembre</td><td>Seguimiento en vivo, llegada estimada y simulador GPS.</td><td><code>dba3d3b</code></td></tr>
+<tr><td>3 de diciembre</td><td>Migración a Node.js y eliminación del backend Python. Incidentes y rediseño de flota, taller y «Hoy».</td><td><code>7480054</code> <code>ba3ea2a</code></td></tr>
+<tr><td>4 de diciembre</td><td>Correcciones de acceso, sesiones, kilometraje, reconexión y respaldos; documentación.</td><td><code>e432868</code> <code>463d43b</code></td></tr>
+</tbody></table></div>
+<p class="muted" style="margin-top:16px">Los hitos se obtuvieron del historial local y se contrastaron con el código. Los mensajes de despliegue del historial no certifican el estado actual de producción.</p>
+</section>
+<section id="archivos">
+<h2>Qué contiene el repositorio</h2>
+<div class="table-wrap"><table><thead><tr><th>Ubicación</th><th>Archivos</th><th>Propósito</th></tr></thead><tbody>
+<tr><td><code>frontend/</code></td><td>84</td><td>Interfaz, recursos públicos, pruebas y configuración de compilación.</td></tr>
+<tr><td><code>server/</code></td><td>110</td><td>API, servicios, datos, migraciones, simulador y pruebas.</td></tr>
+<tr><td><code>e2e/</code></td><td>18</td><td>Pruebas de navegador y preparación del entorno.</td></tr>
+<tr><td><code>scripts/</code> y <code>deploy/</code></td><td>8</td><td>Desarrollo, worktrees, puertos, despliegue y copia de base.</td></tr>
+<tr><td><code>docs/</code></td><td>58</td><td>Material de curso, ejercicios OCR, documentación y capturas.</td></tr>
+<tr><td><code>plans/</code></td><td>18</td><td>Planes e inventarios históricos de migración y desarrollo.</td></tr>
+<tr><td><code>.claude/</code> y <code>.github/</code></td><td>9</td><td>Instrucciones para asistentes y flujo de integración continua.</td></tr>
+<tr><td>Raíz</td><td>5</td><td>README, comandos npm y configuración del repositorio.</td></tr>
+</tbody></table></div>
+<p class="muted" style="margin-top:16px">Conteo de los archivos versionados en el commit revisado; no incluye este HTML. El material OCR es un ejercicio educativo, no una función de carga de documentos integrada en la aplicación.</p>
+</section>
+<section id="validacion">
+<h2>Qué se ha comprobado</h2>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+<article class="card"><h3>Revisión realizada</h3><p>Lectura del historial, rutas, servicios, scripts y configuraciones. Seguimiento estático de imports y referencias de recursos: no se encontraron archivos de código claramente huérfanos ni imports locales con destino inexistente.</p></article>
+<article class="card"><h3>Verificación pendiente</h3><p>No se ejecutaron los tests ni la compilación de Rumbo durante esta revisión. No se verificaron producción, los resultados actuales de CI ni equipos GPS físicos. La revisión de archivos no prueba el uso de cada exportación o función.</p></article>
+</div>
+<ul><li>Hay pruebas de backend, frontend y navegador. Las pruebas de navegador se ejecutan por separado del flujo de CI revisado.</li><li>Los planes todavía describen algunos trabajos ya terminados en tiempo futuro; conviene identificarlos como históricos.</li><li>La presencia de archivos de pruebas, documentación o curso no implica código sobrante. No se eliminó ningún archivo.</li></ul>
+</section>
+<section id="inicio">
+<h2>Puesta en marcha</h2>
+<p>Desde la carpeta de Rumbo, con <strong>Node.js 24 o superior</strong>:</p>
+<pre><code>npm run setup
+npm run dev</code></pre>
+<p><code>setup</code> instala dependencias y siembra la base de datos: úsalo en una instalación nueva. <code>dev</code> inicia frontend y API; la terminal muestra la dirección y los puertos elegidos.</p>
+<div class="table-wrap"><table><thead><tr><th>Comando</th><th>Uso</th></tr></thead><tbody>
+<tr><td><code>npm run simulate</code></td><td>Ejecutar el simulador GPS.</td></tr>
+<tr><td><code>npm run check</code></td><td>Ejecutar tests y comprobaciones de TypeScript y lint.</td></tr>
+<tr><td><code>npm ci --prefix e2e</code><br><code>npm run test:e2e</code></td><td>Instalar las dependencias de las pruebas de navegador y ejecutarlas; requieren Chromium de Playwright.</td></tr>
+<tr><td><code>npm run build</code><br><code>npm start</code></td><td>Compilar el frontend y servir la aplicación en modo producción local.</td></tr>
+</tbody></table></div>
+</section>
+<footer><p>Contexto elaborado a partir de la revisión local del repositorio <a href="https://github.com/tocteman/rumbo">tocteman/rumbo</a>, hasta el commit <code>463d43b</code>, del 4 de diciembre de 2026.</p><p>Fuentes del proyecto: <a href="README.md">README</a> · <a href="package.json">Comandos npm</a> · <a href="server/src/app.ts">Composición del servidor</a> · <a href="plans/README.md">Planes históricos</a></p></footer>
+</main>
+</body>
+</html>

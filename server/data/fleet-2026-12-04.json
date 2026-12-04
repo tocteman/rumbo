@@ -1,0 +1,302 @@
+[
+  {
+    "plate": "AAQ-8799",
+    "make": "Hyundai",
+    "model": "HD78",
+    "year": 2017,
+    "type": "light_truck",
+    "base": "Cuenca",
+    "odometer_km": 352326,
+    "status": "active"
+  },
+  {
+    "plate": "ABD-4853",
+    "make": "Mazda",
+    "model": "BT-50",
+    "year": 2024,
+    "type": "pickup",
+    "base": "Cuenca",
+    "odometer_km": 41480,
+    "status": "in_shop"
+  },
+  {
+    "plate": "ACN-3623",
+    "make": "Hino",
+    "model": "Dutro 300",
+    "year": 2021,
+    "type": "light_truck",
+    "base": "Cuenca",
+    "odometer_km": 166457,
+    "status": "active"
+  },
+  {
+    "plate": "ADG-4790",
+    "make": "Hyundai",
+    "model": "H1",
+    "year": 2019,
+    "type": "van",
+    "base": "Cuenca",
+    "odometer_km": 180278,
+    "status": "active"
+  },
+  {
+    "plate": "ADT-5595",
+    "make": "Chevrolet",
+    "model": "D-Max",
+    "year": 2014,
+    "type": "pickup",
+    "base": "Cuenca",
+    "odometer_km": 336392,
+    "status": "active"
+  },
+  {
+    "plate": "AEA-6135",
+    "make": "Chevrolet",
+    "model": "NQR",
+    "year": 2016,
+    "type": "light_truck",
+    "base": "Cuenca",
+    "odometer_km": 437839,
+    "status": "active"
+  },
+  {
+    "plate": "AHD-1731",
+    "make": "Chevrolet",
+    "model": "NQR",
+    "year": 2025,
+    "type": "light_truck",
+    "base": "Cuenca",
+    "odometer_km": 46649,
+    "status": "active"
+  },
+  {
+    "plate": "AHT-7891",
+    "make": "Hino",
+    "model": "Serie 500 GH",
+    "year": 2020,
+    "type": "heavy_truck",
+    "base": "Cuenca",
+    "odometer_km": 444522,
+    "status": "active"
+  },
+  {
+    "plate": "AKO-2611",
+    "make": "Chevrolet",
+    "model": "NHR",
+    "year": 2022,
+    "type": "light_truck",
+    "base": "Cuenca",
+    "odometer_km": 183248,
+    "status": "active"
+  },
+  {
+    "plate": "AMJ-4067",
+    "make": "Chevrolet",
+    "model": "N300 Max Cargo",
+    "year": 2020,
+    "type": "van",
+    "base": "Cuenca",
+    "odometer_km": 197182,
+    "status": "active"
+  },
+  {
+    "plate": "AOA-9032",
+    "make": "Hino",
+    "model": "Serie 500 GH",
+    "year": 2013,
+    "type": "heavy_truck",
+    "base": "Cuenca",
+    "odometer_km": 724970,
+    "status": "out_of_service"
+  },
+  {
+    "plate": "AON-2485",
+    "make": "Chevrolet",
+    "model": "FVR",
+    "year": 2025,
+    "type": "heavy_truck",
+    "base": "Cuenca",
+    "odometer_km": 100470,
+    "status": "active"
+  },
+  {
+    "plate": "AOT-4822",
+    "make": "Mercedes-Benz",
+    "model": "Sprinter 515",
+    "year": 2015,
+    "type": "van",
+    "base": "Cuenca",
+    "odometer_km": 413922,
+    "status": "active"
+  },
+  {
+    "plate": "APW-1335",
+    "make": "Mercedes-Benz",
+    "model": "Sprinter 515",
+    "year": 2025,
+    "type": "van",
+    "base": "Cuenca",
+    "odometer_km": 29316,
+    "status": "active"
+  },
+  {
+    "plate": "AUW-8484",
+    "make": "Chevrolet",
+    "model": "NPR",
+    "year": 2015,
+    "type": "light_truck",
+    "base": "Cuenca",
+    "odometer_km": 487511,
+    "status": "active"
+  },
+  {
+    "plate": "AWT-8035",
+    "make": "Chevrolet",
+    "model": "NPR",
+    "year": 2014,
+    "type": "light_truck",
+    "base": "Cuenca",
+    "odometer_km": 484833,
+    "status": "active"
+  },
+  {
+    "plate": "AZM-9414",
+    "make": "Hino",
+    "model": "Serie 500 GH",
+    "year": 2016,
+    "type": "heavy_truck",
+    "base": "Cuenca",
+    "odometer_km": 492693,
+    "status": "active"
+  },
+  {
+    "plate": "GCA-8392",
+    "make": "Chevrolet",
+    "model": "NHR",
+    "year": 2014,
+    "type": "light_truck",
+    "base": "Guayaquil",
+    "odometer_km": 493494,
+    "status": "active"
+  },
+  {
+    "plate": "GDV-1990",
+    "make": "Chevrolet",
+    "model": "D-Max",
+    "year": 2013,
+    "type": "pickup",
+    "base": "Guayaquil",
+    "odometer_km": 334705,
+    "status": "active"
+  },
+  {
+    "plate": "GFV-4047",
+    "make": "Mercedes-Benz",
+    "model": "Sprinter 515",
+    "year": 2015,
+    "type": "van",
+    "base": "Guayaquil",
+    "odometer_km": 371793,
+    "status": "active"
+  },
+  {
+    "plate": "GII-2030",
+    "make": "Toyota",
+    "model": "Hilux",
+    "year": 2016,
+    "type": "pickup",
+    "base": "Guayaquil",
+    "odometer_km": 199250,
+    "status": "active"
+  },
+  {
+    "plate": "GMC-1841",
+    "make": "Hyundai",
+    "model": "HD78",
+    "year": 2018,
+    "type": "light_truck",
+    "base": "Guayaquil",
+    "odometer_km": 351625,
+    "status": "active"
+  },
+  {
+    "plate": "GNQ-9045",
+    "make": "Hyundai",
+    "model": "HD120",
+    "year": 2020,
+    "type": "heavy_truck",
+    "base": "Guayaquil",
+    "odometer_km": 379530,
+    "status": "active"
+  },
+  {
+    "plate": "GOF-7975",
+    "make": "Chevrolet",
+    "model": "NHR",
+    "year": 2024,
+    "type": "light_truck",
+    "base": "Guayaquil",
+    "odometer_km": 131475,
+    "status": "active"
+  },
+  {
+    "plate": "GPO-3797",
+    "make": "JAC",
+    "model": "N80",
+    "year": 2019,
+    "type": "light_truck",
+    "base": "Guayaquil",
+    "odometer_km": 240018,
+    "status": "active"
+  },
+  {
+    "plate": "GQK-5534",
+    "make": "Toyota",
+    "model": "Hilux",
+    "year": 2014,
+    "type": "pickup",
+    "base": "Guayaquil",
+    "odometer_km": 351615,
+    "status": "active"
+  },
+  {
+    "plate": "GSI-3172",
+    "make": "Chevrolet",
+    "model": "D-Max",
+    "year": 2023,
+    "type": "pickup",
+    "base": "Guayaquil",
+    "odometer_km": 65480,
+    "status": "active"
+  },
+  {
+    "plate": "GUF-1741",
+    "make": "Mercedes-Benz",
+    "model": "Sprinter 515",
+    "year": 2020,
+    "type": "van",
+    "base": "Guayaquil",
+    "odometer_km": 229440,
+    "status": "active"
+  },
+  {
+    "plate": "OLD-4188",
+    "make": "Chevrolet",
+    "model": "NHR",
+    "year": 2013,
+    "type": "light_truck",
+    "base": "Guayaquil",
+    "odometer_km": 578305,
+    "status": "active"
+  },
+  {
+    "plate": "OMZ-3433",
+    "make": "Hino",
+    "model": "Dutro 300",
+    "year": 2021,
+    "type": "light_truck",
+    "base": "Guayaquil",
+    "odometer_km": 204390,
+    "status": "in_shop"
+  }
+]

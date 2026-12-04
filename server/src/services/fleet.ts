@@ -3,7 +3,7 @@
 // pendiente. Lo usan /api/fleet (las pantallas «Vehículos» y «Vehículo»), el tablero
 // «Hoy», los incidentes y el panel de «En vivo».
 
-import { and, asc, desc, eq, inArray, isNull, lte } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lte, ne } from "drizzle-orm";
 import { addDays, daysBetween } from "../clock.ts";
 import type { Db } from "../db/index.ts";
 import {
@@ -16,6 +16,7 @@ import {
   trips,
   users,
   vehicles,
+  vehicle_valuations,
   work_orders,
   type IncidentKind,
   type IncidentSeverity,
@@ -95,6 +96,7 @@ export type FleetIncident = {
 };
 
 export type FleetVehicle = {
+  valuation: { amount_cents: number; status: string; valued_on: string } | null;
   id: number;
   plate: string;
   make: string;
@@ -222,6 +224,11 @@ export function fleetVehicles(db: Db, today: string, ids?: number[]): FleetVehic
       .all(),
   );
 
+  const valuationRows = db.select().from(vehicle_valuations).where(and(
+    inArray(vehicle_valuations.vehicle_id, vehicleIds), ne(vehicle_valuations.status, "void"),
+    lte(vehicle_valuations.valued_on, today),
+  )).orderBy(desc(vehicle_valuations.valued_on), desc(vehicle_valuations.created_at), desc(vehicle_valuations.id)).all();
+  const valuations = byVehicle(valuationRows);
   const items = fleet.map((vehicle): FleetVehicle => {
     const services = (plans.get(vehicle.id) ?? [])
       .map((plan) => serviceView(plan, vehicle.odometer_km, today))
@@ -235,6 +242,11 @@ export function fleetVehicles(db: Db, today: string, ids?: number[]): FleetVehic
     );
     const incident = incidents[0];
     return {
+      valuation: valuations.get(vehicle.id)?.[0] ? {
+        amount_cents: valuations.get(vehicle.id)![0]!.amount_cents,
+        status: valuations.get(vehicle.id)![0]!.status,
+        valued_on: valuations.get(vehicle.id)![0]!.valued_on,
+      } : null,
       id: vehicle.id,
       plate: vehicle.plate,
       make: vehicle.make,

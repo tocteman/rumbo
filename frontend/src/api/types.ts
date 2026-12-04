@@ -220,6 +220,21 @@ export type FleetVehicle = {
   trip: FleetTrip | null
   driver: { id: number; name: string; phone: string } | null
   incident: FleetIncident | null
+  /** Solo para el administrador y el jefe de flota: el mecánico no recibe la clave. */
+  valuation?: Valuation | null
+}
+
+export type ValuationBasis = 'comparables' | 'estimated' | 'appraisal'
+export type ValuationConfidence = 'high' | 'medium' | 'low'
+
+export type Valuation = {
+  id: number
+  valued_on: string
+  value_usd: string
+  basis: ValuationBasis
+  confidence: ValuationConfidence
+  notes: string
+  created_at: string
 }
 
 export type TimelineItem =

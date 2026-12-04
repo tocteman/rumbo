@@ -7,9 +7,11 @@ import { odometer_readings, vehicles } from "../db/schema.ts";
 import { matchesAny } from "../db/search.ts";
 import { fail, validate } from "../errors.ts";
 import { odometerReadingIn, vehicleCreate, vehicleListQuery, vehicleParam, vehicleUpdate } from "../schemas/vehicles.ts";
+import { valuationCreate } from "../schemas/valuations.ts";
 import { closeCurrentAssignment } from "../services/assignments.ts";
 import { readingOut, recordReading } from "../services/odometer.ts";
 import { getVehicleOr404, vehicleOut } from "../services/vehicles.ts";
+import { insertValuation, latestValuations, valuationOut, valuationsForVehicle } from "../services/valuations.ts";
 
 /** /api/vehicles: la flota y las lecturas del odómetro. */
 export function vehicleRoutes(): Hono<AppEnv> {
@@ -36,7 +38,16 @@ export function vehicleRoutes(): Hono<AppEnv> {
       .limit(query.page_size)
       .offset((query.page - 1) * query.page_size)
       .all();
-    return c.json({ items: items.map(vehicleOut), total, page: query.page, page_size: query.page_size });
+    const latest = c.var.user.role === "mechanic" ? new Map() : latestValuations(db, items.map((vehicle) => vehicle.id));
+    return c.json({
+      items: items.map((vehicle) => {
+        const valuation = latest.get(vehicle.id);
+        return { ...vehicleOut(vehicle), valuation: valuation ? valuationOut(valuation) : null };
+      }),
+      total,
+      page: query.page,
+      page_size: query.page_size,
+    });
   });
 
   routes.post("/", ...fleetManager, validate({ json: vehicleCreate }), (c) => {
@@ -55,7 +66,10 @@ export function vehicleRoutes(): Hono<AppEnv> {
 
   routes.get("/:vehicle_id", requireSession, validate({ param: vehicleParam }), (c) => {
     const { vehicle_id: vehicleId } = c.req.valid("param");
-    return c.json(vehicleOut(getVehicleOr404(c.var.db, vehicleId)));
+    const vehicle = getVehicleOr404(c.var.db, vehicleId);
+    if (c.var.user.role === "mechanic") return c.json({ ...vehicleOut(vehicle), valuation: null });
+    const valuation = latestValuations(c.var.db, [vehicle.id]).get(vehicle.id);
+    return c.json({ ...vehicleOut(vehicle), valuation: valuation ? valuationOut(valuation) : null });
   });
 
   // Solo la flota edita vehículos (plan §8.2): en Python bastaba con la sesión.
@@ -101,6 +115,35 @@ export function vehicleRoutes(): Hono<AppEnv> {
       return c.json(readingOut(reading), 201);
     },
   );
+
+  // El valor de mercado es información de gestión: solo administradores y jefes de
+  // flota. El mecánico ve el vehículo, pero no su avalúo.
+  routes.get("/:vehicle_id/valuations", ...fleetManager, validate({ param: vehicleParam }), (c) => {
+    const { db } = c.var;
+    const { vehicle_id: vehicleId } = c.req.valid("param");
+    getVehicleOr404(db, vehicleId);
+    return c.json(valuationsForVehicle(db, vehicleId).map(valuationOut));
+  });
+
+  routes.post("/:vehicle_id/valuations", ...fleetManager, validate({ param: vehicleParam, json: valuationCreate }), (c) => {
+    const { db, user } = c.var;
+    const { vehicle_id: vehicleId } = c.req.valid("param");
+    const data = c.req.valid("json");
+    if (data.valued_on > localToday()) fail(422, "La fecha no puede ser futura");
+    const valuation = db.transaction((tx) =>
+      insertValuation(tx, getVehicleOr404(tx, vehicleId).id, {
+        valueCents: data.value_usd,
+        valuedOn: data.valued_on,
+        confidence: data.confidence,
+        method: data.method,
+        source: data.source,
+        sourceUrl: data.source_url,
+        notes: data.notes,
+        createdById: user.id,
+      }),
+    );
+    return c.json(valuationOut(valuation), 201);
+  });
 
   return routes;
 }

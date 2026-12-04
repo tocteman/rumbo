@@ -24,6 +24,7 @@ import {
   trip_positions,
   trips,
   users,
+  vehicle_valuations,
   vehicles,
   work_orders,
   type Base,
@@ -160,6 +161,7 @@ const TABLES: readonly (readonly [string, SQLiteTable])[] = [
   ["trips", trips],
   ["trip_positions", trip_positions],
   ["trip_events", trip_events],
+  ["vehicle_valuations", vehicle_valuations],
 ];
 
 /** Cuántas filas quedaron en cada tabla, para imprimir. */

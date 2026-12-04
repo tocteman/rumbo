@@ -11,6 +11,7 @@ import { dropDb, seededDb, test } from "./helpers.ts";
 const NO_DEMO_DATA: Record<string, string> = {
   sessions: "se crean al iniciar sesión",
   trip_positions: "las manda el GPS (o el simulador) con la app andando",
+  vehicle_valuations: "se importan desde la base real; no se inventan avalúos",
 };
 
 // La tabla donde Drizzle anota las migraciones aplicadas: no es de la app.

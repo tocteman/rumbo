@@ -10,11 +10,13 @@ import { fleetVehicles, vehicleOverview } from "../services/fleet.ts";
 export function fleetRoutes(): Hono<AppEnv> {
   const routes = new Hono<AppEnv>();
 
-  routes.get("/", requireSession, (c) => c.json({ vehicles: fleetVehicles(c.var.db, localToday()) }));
+  routes.get("/", requireSession, (c) =>
+    c.json({ vehicles: fleetVehicles(c.var.db, localToday(), undefined, c.var.user.role !== "mechanic") }),
+  );
 
   routes.get("/:vehicle_id", requireSession, validate({ param: vehicleParam }), (c) => {
     const { vehicle_id: vehicleId } = c.req.valid("param");
-    return c.json(vehicleOverview(c.var.db, vehicleId, localToday()));
+    return c.json(vehicleOverview(c.var.db, vehicleId, localToday(), c.var.user.role !== "mechanic"));
   });
 
   return routes;

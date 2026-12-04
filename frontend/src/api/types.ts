@@ -12,6 +12,23 @@ export type VehicleType = 'heavy_truck' | 'light_truck' | 'van' | 'pickup'
 export type VehicleStatus = 'active' | 'in_shop' | 'out_of_service' | 'retired'
 export type Base = 'Cuenca' | 'Guayaquil'
 
+export type ValuationConfidence = 'high' | 'medium' | 'low'
+export type ValuationMethod = 'comparables' | 'adjusted' | 'extrapolated'
+
+/** Un avalúo con su fecha. El vigente es el más reciente; los anteriores son historial. */
+export type Valuation = {
+  id: number
+  vehicle_id: number
+  value_usd: string
+  valued_on: string
+  confidence: ValuationConfidence
+  method: ValuationMethod
+  source: string
+  source_url: string | null
+  notes: string
+  created_at: string
+}
+
 export type Vehicle = {
   id: number
   plate: string
@@ -23,6 +40,7 @@ export type Vehicle = {
   odometer_km: number
   status: VehicleStatus
   created_at: string
+  valuation?: Valuation | null
 }
 
 export type MaintenanceKind = 'oil' | 'brakes' | 'clutch' | 'tires' | 'alignment' | 'general'
@@ -107,6 +125,14 @@ export type Assignment = {
   ends_on: string | null
 }
 
+export type FleetValue = {
+  total_usd: string
+  by_base: { base: string; value_usd: string; vehicles: number }[]
+  valued_vehicles: number
+  unvalued_vehicles: number
+  as_of: string | null
+}
+
 export type Dashboard = {
   maintenance: {
     overdue: number
@@ -117,6 +143,7 @@ export type Dashboard = {
   }
   vehicles_by_status?: Partial<Record<VehicleStatus, number>>
   vehicles_without_driver?: Pick<Vehicle, 'id' | 'plate' | 'make' | 'model' | 'base'>[]
+  fleet_value?: FleetValue
   // «Hoy». El mecánico recibe solo most_overdue e in_shop.
   most_overdue: { total: number; items: { vehicle: VehicleRef; service: ServiceView; work_order: FleetOrder | null }[] }
   in_shop: { vehicle: VehicleRef; work_order: FleetOrder | null; days: number | null; overdue_services: string[] }[]
@@ -220,6 +247,7 @@ export type FleetVehicle = {
   trip: FleetTrip | null
   driver: { id: number; name: string; phone: string } | null
   incident: FleetIncident | null
+  valuation: Valuation | null
 }
 
 export type TimelineItem =

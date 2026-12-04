@@ -5,9 +5,9 @@ import { useCanManageFleet } from '../auth/context'
 import { Count, Segmented } from '../components/Segmented'
 import { EmptyRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
 import { ErrorMessage, LinkButton, Loading, SearchInput } from '../components/ui'
-import { formatKm } from '../lib/format'
+import { formatKm, formatMoney } from '../lib/format'
 import { serviceDetail, STATE, tileNote, wearRatio } from '../lib/fleet'
-import { bases } from '../lib/labels'
+import { bases, valuationConfidenceLabels } from '../lib/labels'
 import { useFleet } from '../lib/queries'
 import { useUrlState } from '../lib/useUrlState'
 import { FleetTile, Icon, PlateChip, ServiceStatus, VehicleState } from '../rumbo/components'
@@ -172,6 +172,11 @@ function FleetCards({ vehicles }: { vehicles: FleetVehicle[] }) {
                   state={vehicle.state}
                   health={vehicle.worst_service?.status ?? 'ok'}
                   note={tileNote(vehicle)}
+                  value={
+                    vehicle.valuation
+                      ? `${formatMoney(vehicle.valuation.value_usd)} · ${valuationConfidenceLabels[vehicle.valuation.confidence].toLowerCase()}`
+                      : undefined
+                  }
                 />
               ))}
             </div>
@@ -219,6 +224,12 @@ function FleetTable({
             </Td>
             <Td className="whitespace-normal">
               {vehicle.make} {vehicle.model} <span className="text-kumo-subtle">· {vehicle.year}</span>
+              {vehicle.valuation && (
+                <div className="mt-0.5 text-xs text-kumo-subtle">
+                  <span className="font-medium text-kumo-strong">{formatMoney(vehicle.valuation.value_usd)}</span> ·{' '}
+                  {valuationConfidenceLabels[vehicle.valuation.confidence]}
+                </div>
+              )}
             </Td>
             <Td>
               <VehicleState state={vehicle.state} />

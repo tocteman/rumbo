@@ -154,7 +154,7 @@ test.for(["admin", "fleet_manager"] as const)("managers get the full dashboard: 
 
   const data = (await client.get("/api/dashboard")).body;
 
-  expect(Object.keys(data)).toEqual(["maintenance", "vehicles_by_status", "vehicles_without_driver", "fleet", "overdue", "orders", "spend", "to_decide", "most_overdue", "in_shop", "on_route"]);
+  expect(Object.keys(data)).toEqual(["maintenance", "vehicles_by_status", "vehicles_without_driver", "fleet_value", "fleet", "overdue", "orders", "spend", "to_decide", "most_overdue", "in_shop", "on_route"]);
   expect(Object.keys(data.maintenance)).toEqual(["overdue", "due_soon", "items", "due_soon_days", "due_soon_km"]);
   expect([data.maintenance.overdue, data.maintenance.due_soon]).toEqual([1, 0]);
   expect(data.vehicles_by_status).toEqual({ active: 2, in_shop: 1, retired: 1 });

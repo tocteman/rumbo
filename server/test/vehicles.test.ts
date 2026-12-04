@@ -241,7 +241,7 @@ test("get a vehicle", async ({ client, login }) => {
   const res = await client.get(`/api/vehicles/${created.id}`);
 
   expect(res.status).toBe(200);
-  expect(res.body).toEqual(created);
+  expect(res.body).toEqual({ ...created, valuation: null });
 });
 
 test.for([
@@ -250,6 +250,7 @@ test.for([
   ["GET", "/api/vehicles/999/odometer", undefined],
   ["POST", "/api/vehicles/999/odometer", { reading_km: 1 }],
   ["GET", "/api/vehicles/999/assignments", undefined],
+  ["GET", "/api/vehicles/999/valuations", undefined],
 ] as const)("unknown vehicle is 404: %s %s", async ([method, path, json], { client, login }) => {
   login();
   const res = await client.request(method, path, { json });
@@ -317,7 +318,7 @@ test("list page shape", async ({ client, login }) => {
 
   const res = await client.get("/api/vehicles", { query: { page_size: 5 } });
 
-  expect(res.body).toEqual({ items: [created], total: 1, page: 1, page_size: 5 });
+  expect(res.body).toEqual({ items: [{ ...created, valuation: null }], total: 1, page: 1, page_size: 5 });
 });
 
 test("a page past the end is empty", async ({ client, login }) => {

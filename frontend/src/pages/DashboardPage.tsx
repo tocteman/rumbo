@@ -8,7 +8,7 @@ import { useCanManageFleet } from '../auth/context'
 import { Badge } from '../components/Badge'
 import { Card, ErrorMessage, Link, LinkButton, Loading, Muted } from '../components/ui'
 import { serviceDetail, STATE } from '../lib/fleet'
-import { formatDays, when } from '../lib/format'
+import { formatDate, formatDays, when } from '../lib/format'
 import { useNow } from '../lib/useLive'
 import { Icon, IncidentBadge, PlateChip, ServiceStatus, VehicleState } from '../rumbo/components'
 import type { IconName } from '../rumbo/icons'
@@ -58,6 +58,7 @@ export function DashboardPage() {
 
       {data.fleet && <FleetStrip fleet={data.fleet} />}
       {data.fleet && data.overdue && data.orders && data.spend && <Figures data={data} />}
+      {data.fleet_value && <FleetValue value={data.fleet_value} />}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-6">
@@ -157,6 +158,37 @@ function Figures({ data }: { data: Dashboard }) {
         note={`${capitalize(monthName.format(new Date(`${spend.previous_month}-15`)))}: ${wholeDollars.format(previous)}`}
       />
     </div>
+  )
+}
+
+/** Cuánto vale la flota que trabaja, y cómo se reparte entre las sedes. */
+function FleetValue({ value }: { value: NonNullable<Dashboard['fleet_value']> }) {
+  const total = value.valued_vehicles + value.unvalued_vehicles
+  return (
+    <Card
+      title="Valor de flota"
+      actions={value.as_of ? <Muted>Corte al {formatDate(value.as_of)}</Muted> : undefined}
+    >
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div>
+          <p className="rb-figure">{wholeDollars.format(Number(value.total_usd))}</p>
+          <p className="mt-1 text-sm text-kumo-subtle">
+            {value.valued_vehicles} de {total} vehículos valorados
+            {value.unvalued_vehicles > 0 && ` · faltan ${value.unvalued_vehicles}`}
+          </p>
+        </div>
+        <ul className="flex flex-wrap gap-x-8 gap-y-2">
+          {value.by_base.map((base) => (
+            <li key={base.base}>
+              <p className="text-sm text-kumo-subtle">
+                {base.base} · {base.vehicles} {base.vehicles === 1 ? 'vehículo' : 'vehículos'}
+              </p>
+              <p className="font-semibold text-kumo-strong">{wholeDollars.format(Number(base.value_usd))}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Card>
   )
 }
 

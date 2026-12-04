@@ -7,6 +7,7 @@ import type { Db } from "../db/index.ts";
 import { assignments, vehicles } from "../db/schema.ts";
 import { DUE_SOON_DAYS, DUE_SOON_KM, fleetPlans } from "../services/maintenance.ts";
 import { navCounts, today } from "../services/today.ts";
+import { fleetValue } from "../services/valuations.ts";
 
 const MAINTENANCE_LIMIT = 15;
 
@@ -59,6 +60,7 @@ export function dashboardRoutes(): Hono<AppEnv> {
       maintenance,
       vehicles_by_status: Object.fromEntries(counts.map((row) => [row.status, row.n])),
       vehicles_without_driver: withoutDriver,
+      fleet_value: fleetValue(db),
       ...today(db, localToday(), user.role),
     });
   });

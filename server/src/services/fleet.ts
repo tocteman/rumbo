@@ -30,6 +30,7 @@ import { fail } from "../errors.ts";
 import { fromCents } from "../money.ts";
 import { fullName } from "./drivers.ts";
 import { byUrgency, computeStatus, KINDS, type MaintenancePlan, type MaintenanceStatus } from "./maintenance.ts";
+import { latestValuations, valuationOut, type ValuationOut } from "./valuations.ts";
 import { orderCode } from "./work-orders.ts";
 
 /** Lo que el taller ve de un vehículo. El orden de la lista es el de la pantalla. */
@@ -116,6 +117,8 @@ export type FleetVehicle = {
   driver: { id: number; name: string; phone: string } | null;
   // El pendiente más grave.
   incident: FleetIncident | null;
+  // El último avalúo; null si no hay o si el rol no puede verlo.
+  valuation: ValuationOut | null;
 };
 
 export function serviceView(plan: MaintenancePlan, odometerKm: number, today: string): ServiceView {
@@ -164,8 +167,11 @@ export function incidentOf(event: typeof trip_events.$inferSelect): FleetInciden
   };
 }
 
-/** Los vehículos (o solo los de `ids`) con su estado, del más grave al más tranquilo. */
-export function fleetVehicles(db: Db, today: string, ids?: number[]): FleetVehicle[] {
+/**
+ * Los vehículos (o solo los de `ids`) con su estado, del más grave al más tranquilo.
+ * `includeValuation` es false para el mecánico: el avalúo es información de gestión.
+ */
+export function fleetVehicles(db: Db, today: string, ids?: number[], includeValuation = true): FleetVehicle[] {
   const fleet = db
     .select()
     .from(vehicles)
@@ -173,6 +179,7 @@ export function fleetVehicles(db: Db, today: string, ids?: number[]): FleetVehic
     .orderBy(asc(vehicles.plate))
     .all();
   const vehicleIds = fleet.map((v) => v.id);
+  const valuations = includeValuation ? latestValuations(db, vehicleIds) : new Map();
   const byVehicle = <T extends { vehicle_id: number }>(rows: T[]) => {
     const map = new Map<number, T[]>();
     for (const row of rows) map.set(row.vehicle_id, [...(map.get(row.vehicle_id) ?? []), row]);
@@ -265,6 +272,7 @@ export function fleetVehicles(db: Db, today: string, ids?: number[]): FleetVehic
         : null,
       driver: driver ? { id: driver.id, name: fullName(driver), phone: driver.phone } : null,
       incident: incident ? incidentOf(incident) : null,
+      valuation: valuations.has(vehicle.id) ? valuationOut(valuations.get(vehicle.id)!) : null,
     };
   });
 
@@ -285,8 +293,8 @@ export function compareFleet(a: FleetVehicle, b: FleetVehicle): number {
 }
 
 /** Un vehículo de la flota, o 404. */
-export function fleetVehicleOr404(db: Db, vehicleId: number, today: string): FleetVehicle {
-  const [vehicle] = fleetVehicles(db, today, [vehicleId]);
+export function fleetVehicleOr404(db: Db, vehicleId: number, today: string, includeValuation = true): FleetVehicle {
+  const [vehicle] = fleetVehicles(db, today, [vehicleId], includeValuation);
   if (!vehicle) fail(404, "Vehículo no encontrado");
   return vehicle;
 }
@@ -298,8 +306,8 @@ const TIMELINE_INCIDENTS = 3;
  * La ficha del vehículo: su estado, todos sus planes del más urgente al menos, lo que
  * recorrió y gastó en 12 meses, y lo último que le pasó.
  */
-export function vehicleOverview(db: Db, vehicleId: number, today: string) {
-  const vehicle = fleetVehicleOr404(db, vehicleId, today);
+export function vehicleOverview(db: Db, vehicleId: number, today: string, includeValuation = true) {
+  const vehicle = fleetVehicleOr404(db, vehicleId, today, includeValuation);
   const services = db
     .select()
     .from(maintenance_plans)

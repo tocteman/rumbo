@@ -2,6 +2,8 @@ import type {
   OdometerSource,
   Priority,
   Role,
+  ValuationConfidence,
+  ValuationMethod,
   VehicleStatus,
   VehicleType,
   WorkOrderStatus,
@@ -31,6 +33,18 @@ export function toOptions(labels: Record<string, string>): Option[] {
 }
 
 export const baseOptions: Option[] = bases.map((base) => ({ value: base, label: base }))
+
+export const valuationConfidenceLabels: Record<ValuationConfidence, string> = {
+  high: 'Confianza alta',
+  medium: 'Confianza media',
+  low: 'Confianza baja',
+}
+
+export const valuationMethodLabels: Record<ValuationMethod, string> = {
+  comparables: 'Comparables directos',
+  adjusted: 'Comparables ajustados',
+  extrapolated: 'Extrapolación',
+}
 
 export const roleLabels: Record<Role, string> = {
   admin: 'Administrador',

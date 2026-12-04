@@ -6,6 +6,7 @@ Gestión de flota de Transportes Rumbo Austral.
 npm run setup              # instala, crea la base y siembra
 npm run dev                # API y frontend
 npm run seed               # rehace la base desde cero
+npm --prefix server run import-valuations -- data/valuations-2026-12.json  # avalúos por placa
 npm run simulate           # simulador del GPS
 npm test                   # tests
 npm run lint               # TypeScript y oxlint

@@ -44,6 +44,13 @@ export type WorkOrderStatus = (typeof WORK_ORDER_STATUSES)[number];
 export const EVENT_KINDS = ["departed", "passed", "incident", "incident_cleared", "arrived"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
+// Cómo se llegó al valor: comparables directos, comparables ajustados o extrapolación.
+export const VALUATION_METHODS = ["comparables", "adjusted", "extrapolated"] as const;
+export type ValuationMethod = (typeof VALUATION_METHODS)[number];
+
+export const VALUATION_CONFIDENCES = ["high", "medium", "low"] as const;
+export type ValuationConfidence = (typeof VALUATION_CONFIDENCES)[number];
+
 // Un incidente es un evento `incident`. Mecánico o de vía se deduce del tipo, no se guarda.
 export const MECHANICAL_INCIDENT_KINDS = ["mechanical", "tire", "overheating", "electrical"] as const;
 export const ROAD_INCIDENT_KINDS = ["road_blocked", "roadworks", "weather", "no_signal", "long_stop"] as const;
@@ -115,6 +122,32 @@ export const vehicles = sqliteTable("vehicles", {
     .$defaultFn(() => "active"),
   created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
 });
+
+// El valor de mercado de un vehículo, con su historial. El vigente es la última fila
+// por `valued_on` y, en empate, por `id`. El dinero va en céntimos, como el resto.
+export const vehicle_valuations = sqliteTable(
+  "vehicle_valuations",
+  {
+    id: integer("id").primaryKey(),
+    vehicle_id: integer("vehicle_id")
+      .notNull()
+      .references(() => vehicles.id, { onDelete: "cascade" }),
+    value_cents: integer("value_cents").notNull(),
+    valued_on: text("valued_on").notNull(),
+    confidence: text("confidence", { enum: VALUATION_CONFIDENCES }).notNull(),
+    method: text("method", { enum: VALUATION_METHODS }).notNull(),
+    source: text("source")
+      .notNull()
+      .$defaultFn(() => ""),
+    source_url: text("source_url"),
+    notes: text("notes")
+      .notNull()
+      .$defaultFn(() => ""),
+    created_by_id: integer("created_by_id").references(() => users.id),
+    created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
+  },
+  (t) => [index("ix_vehicle_valuations_vehicle_id_valued_on").on(t.vehicle_id, t.valued_on)],
+);
 
 export const maintenance_plans = sqliteTable(
   "maintenance_plans",

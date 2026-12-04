@@ -6,7 +6,15 @@ import { iconOf } from '../rumbo/icons'
 // La cifra junto a un ítem: neutra si solo cuenta, en rojo si pide atención.
 export type NavBadge = { count: keyof NavCounts; alert: boolean }
 
-export type NavItem = { to: string; label: string; icon: Icon; end?: boolean; badge?: NavBadge }
+export type NavItem = {
+  to: string
+  label: string
+  icon: Icon
+  end?: boolean
+  badge?: NavBadge
+  /** Solo administradores y jefes de flota. */
+  managerOnly?: boolean
+}
 
 /** Secciones del menú lateral: el taller (lo que se decide y se repara) y la flota. */
 export const navGroups: { label?: string; items: NavItem[] }[] = [
@@ -27,6 +35,7 @@ export const navGroups: { label?: string; items: NavItem[] }[] = [
         badge: { count: 'pending_incidents', alert: true },
       },
       { to: '/mantenimiento', label: 'Mantenimiento', icon: iconOf('mantenimiento') },
+      { to: '/reportes/semanal', label: 'Reporte semanal', icon: iconOf('reporte'), managerOnly: true },
     ],
   },
   {

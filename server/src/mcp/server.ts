@@ -3,14 +3,15 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { Config } from "../config.ts";
 import type { Db } from "../db/index.ts";
 import type { Role, users } from "../db/schema.ts";
 import { TOOLS } from "./tools/index.ts";
 
 export type User = typeof users.$inferSelect;
 
-/** Lo que recibe cada herramienta: la base y el usuario que llama. */
-export type ToolContext = { db: Db; user: User };
+/** Lo que recibe cada herramienta: la base, el usuario que llama y la config. */
+export type ToolContext = { db: Db; user: User; config: Config };
 
 /** Una herramienta se registra en el servidor con su contexto. */
 export type RegisterTool = (server: McpServer, ctx: ToolContext) => void;

@@ -401,5 +401,66 @@ export type LiveSnapshot = {
   events: LiveEvent[]
 }
 
+export type Comparison = {
+  current: number
+  previous: number
+  change: number
+  change_pct: number | null
+  unit: 'count' | 'usd' | 'km' | 'pct'
+}
+
+export type WeeklyComparisons = {
+  trips: Comparison
+  completed_trips: Comparison
+  km: Comparison
+  vehicles_used: Comparison
+  utilization_pct: Comparison
+  drivers_with_trips: Comparison
+  orders_opened: Comparison
+  orders_completed: Comparison
+  maintenance_records: Comparison
+  spend_usd: Comparison
+  incidents: Comparison
+  pending_incidents: Comparison
+  overdue_services: Comparison
+}
+
+export type WeeklyReport = {
+  period: { from: string; to: string; days: number }
+  previous_period: { from: string; to: string }
+  filters: { base: Base | null; vehicle_type: VehicleType | null }
+  generated_at: string
+  fleet: {
+    total: number
+    used: number
+    available: number
+    in_shop: number
+    stopped: number
+    out_of_service: number
+    utilization_pct: number | null
+    as_of: string
+  }
+  trips: { total: number; completed: number; open: number; km: number; avg_km: number }
+  drivers: { active: number; with_trips: number }
+  workshop: {
+    orders_opened: number
+    orders_completed: number
+    maintenance_records: number
+    spend_usd: string
+    overdue_services: number
+  }
+  incidents: {
+    total: number
+    pending: number
+    delay_minutes: number
+    by_severity: { out_of_service: number; must_stop: number; can_continue: number }
+  }
+  comparisons: WeeklyComparisons
+  highlights: string[]
+  warnings: string[]
+  narrative: string | null
+  narrative_source: 'ai' | 'fallback' | null
+}
+
 /** Aceleración del simulador, que un administrador sube desde «En vivo». Sin ella, todo en null. */
 export type Simulation = { speed: number | null; until: string | null; set_by: string | null }

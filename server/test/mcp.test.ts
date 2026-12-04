@@ -144,6 +144,34 @@ describe("tools", () => {
     expect(JSON.parse(content?.text ?? "")).toEqual(rest.body);
   });
 
+  test("lists weekly_report and returns the indicators", async ({ app, db, makeUser }) => {
+    const manager = makeUser("jefe@rumbo.ec", { role: "fleet_manager" });
+    makeVehicle(db);
+    const mcp = await connect(app, tokenFor(db, manager));
+    const { tools } = await mcp.listTools();
+    expect(tools.map((tool) => tool.name)).toContain("weekly_report");
+
+    const result = await mcp.callTool({ name: "weekly_report", arguments: { narrative: false } });
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({
+      period: { days: 7 },
+      filters: { base: null, vehicle_type: null },
+      narrative: null,
+    });
+  });
+
+  test("weekly_report rejects a mechanic and a half period", async ({ app, db, makeUser }) => {
+    const mechanic = makeUser("luis@rumbo.ec", { role: "mechanic" });
+    const mcpMechanic = await connect(app, tokenFor(db, mechanic));
+    const denied = await mcpMechanic.callTool({ name: "weekly_report", arguments: { narrative: false } });
+    expect(denied.isError).toBe(true);
+
+    const manager = makeUser("jefe2@rumbo.ec", { role: "fleet_manager" });
+    const mcpManager = await connect(app, tokenFor(db, manager));
+    const half = await mcpManager.callTool({ name: "weekly_report", arguments: { from: "2026-12-01", narrative: false } });
+    expect(half.isError).toBe(true);
+  });
+
   test("a mechanic's token works with the mechanic's role", async ({ app, db, makeUser }) => {
     makeVehicle(db);
     const mechanic = makeUser("luis@rumbo.ec", { role: "mechanic" });

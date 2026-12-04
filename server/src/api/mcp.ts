@@ -12,7 +12,7 @@ import { createMcpServer } from "../mcp/server.ts";
 export function mcpRoutes(): Hono<AppEnv> {
   const routes = new Hono<AppEnv>();
   routes.post("/", requireToken, async (c) => {
-    const server = createMcpServer({ db: c.var.db, user: c.var.user });
+    const server = createMcpServer({ db: c.var.db, user: c.var.user, config: c.var.config });
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,

@@ -12,6 +12,7 @@ import { LivePage } from './pages/LivePage'
 import { LoginPage } from './pages/LoginPage'
 import { TripsPage } from './pages/TripsPage'
 import { UsersPage } from './pages/UsersPage'
+import { WeeklyReportPage } from './pages/WeeklyReportPage'
 import { MaintenancePage } from './pages/MaintenancePage'
 import { VehicleFormPage } from './pages/VehicleFormPage'
 import { VehicleDetailPage } from './pages/VehicleDetailPage'
@@ -62,6 +63,7 @@ function AppRoutes() {
           <Route path="viajes" element={<VehicleTripsTab />} />
         </Route>
         <Route path="mantenimiento" element={<MaintenancePage />} />
+        <Route path="reportes/semanal" element={<WeeklyReportPage />} />
         <Route path="ordenes" element={<WorkOrdersPage />} />
         <Route path="ordenes/nueva" element={<WorkOrderFormPage />} />
         <Route path="ordenes/:id" element={<WorkOrderDetailPage />} />

@@ -11,6 +11,7 @@
     "migrate": "node src/db/migrate.ts",
     "seed": "node src/seed.ts",
     "token": "node src/token.ts",
+    "report:weekly": "node src/weekly-report.ts",
     "simulate": "node src/simulator.ts",
     "db:generate": "drizzle-kit generate",
     "test": "vitest run",

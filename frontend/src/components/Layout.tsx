@@ -36,7 +36,7 @@ export function Layout() {
             {navGroups.map((group, i) => (
               <Sidebar.Group key={group.label ?? i}>
                 {group.label && <Sidebar.GroupLabel>{group.label}</Sidebar.GroupLabel>}
-                <NavMenu items={group.items} />
+                <NavMenu items={group.items.filter((item) => !item.managerOnly || hasRole('admin', 'fleet_manager'))} />
               </Sidebar.Group>
             ))}
             {hasRole('admin') && (

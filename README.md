@@ -159,6 +159,26 @@ del agente guarda la lista vieja: en Claude Code, `/mcp` y reconecta.
 **Sin agente**, para ver qué devuelve una herramienta:
 `npx @modelcontextprotocol/inspector`, con la URL y la cabecera.
 
+### Reporte semanal
+
+La tool `weekly_report` devuelve los indicadores de los últimos siete días, la
+comparación con los siete anteriores y un resumen ejecutivo narrativo. Sin fechas usa
+los 7 días completos hasta ayer; acepta `from`, `to`, `base` y `vehicle_type`. Solo la
+pueden usar administradores y jefes de flota.
+
+La misma información está en `/reportes/semanal` para quien prefiera verla en la app.
+Para generar el reporte desde un cron:
+
+```sh
+npm run report:weekly
+npm run report:weekly -- --from 2026-12-01 --to 2026-12-07 --base Cuenca
+npm run report:weekly -- --json > reporte.json
+```
+
+La narrativa usa `RUMBO_LLM_BASE_URL`, `RUMBO_LLM_API_KEY` y `RUMBO_LLM_MODEL` de
+`server/.env`. Si faltan o el gateway falla, el reporte se genera igual con un resumen
+automático basado en las cifras.
+
 ### Escribir una herramienta
 
 Una por archivo en `server/src/mcp/tools/`, agregada a la lista de

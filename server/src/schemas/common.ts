@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MoneyError, toCents } from "../money.ts";
 
 // Piezas de los esquemas que comparten las áreas.
 
@@ -71,3 +72,30 @@ export function checkPeriod(query: { from?: string | undefined; to?: string | un
 }
 
 export type Page<T> = { items: T[]; total: number; page: number; page_size: number };
+
+/**
+ * Un monto en céntimos. El formulario de costos manda texto (`"45.50"`); un número
+ * JSON (`45.5`) se lee por su texto. Más de dos decimales, negativo, `NaN` o `1e3`
+ * dan 422 (plan §8.15); vacío también, porque el campo es obligatorio.
+ */
+export function amount(field: string) {
+  return z.custom<unknown>().transform((value, ctx): number => {
+    if (value === null) {
+      ctx.addIssue({ code: "custom", message: `${field} no puede ser nulo`, input: value });
+      return z.NEVER;
+    }
+    let cents: number | null;
+    try {
+      cents = toCents(value);
+    } catch (error) {
+      if (!(error instanceof MoneyError)) throw error;
+      ctx.addIssue({ code: "custom", message: `${field} debe ser un monto con hasta dos decimales`, input: value });
+      return z.NEVER;
+    }
+    if (cents === null) {
+      ctx.addIssue({ code: "custom", message: `${field} no puede estar vacío`, input: value });
+      return z.NEVER;
+    }
+    return cents;
+  });
+}

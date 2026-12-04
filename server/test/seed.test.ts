@@ -25,6 +25,7 @@ const TABLES = [
   "trips",
   "trip_positions",
   "trip_events",
+  "vehicle_valuations",
 ];
 
 type Row = Record<string, unknown>;
@@ -118,6 +119,18 @@ describe("the rules of the demo data", () => {
 
     expect(
       rows(db, `SELECT p.id FROM maintenance_plans p JOIN vehicles v ON v.id = p.vehicle_id WHERE v.status = 'retired'`),
+    ).toEqual([]);
+  });
+
+  test("a vehicle's valuations are positive and none belongs to a retired vehicle", async ({ db }) => {
+    await seedDemo(db, { today: TODAY, now: NOON });
+
+    expect(
+      rows(
+        db,
+        `SELECT w.id FROM vehicle_valuations w JOIN vehicles v ON v.id = w.vehicle_id
+         WHERE v.status = 'retired' OR w.value_cents <= 0`,
+      ),
     ).toEqual([]);
   });
 

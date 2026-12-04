@@ -6,7 +6,7 @@
 // Como programa, rehace la base desde cero: borra el archivo, migra y siembra.
 
 import fs from "node:fs";
-import { and, asc, count, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { hashPassword } from "./auth.ts";
 import { addDays, daysBetween, localToday, utcNow } from "./clock.ts";
@@ -24,11 +24,14 @@ import {
   trip_positions,
   trips,
   users,
+  vehicle_valuations,
   vehicles,
   work_orders,
   type Base,
   type LicenseType,
   type MaintenanceKind,
+  type ValuationBasis,
+  type ValuationConfidence,
   type VehicleType,
 } from "./db/schema.ts";
 import { toCents } from "./money.ts";
@@ -160,6 +163,7 @@ const TABLES: readonly (readonly [string, SQLiteTable])[] = [
   ["trips", trips],
   ["trip_positions", trip_positions],
   ["trip_events", trip_events],
+  ["vehicle_valuations", vehicle_valuations],
 ];
 
 /** Cuántas filas quedaron en cada tabla, para imprimir. */
@@ -202,6 +206,8 @@ export async function seedDemo(db: Db, at: { today: string; now: Date }): Promis
     seedTrips(tx, rng, today, now, fleet, history);
     // Con su propio generador: los incidentes no cambian nada de lo sembrado antes.
     seedIncidents(tx, createRng(2027), today, now);
+    // También con el suyo: las valoraciones no cambian nada de lo anterior.
+    seedValuations(tx, createRng(2028), today);
   });
   return summarize(db);
 }
@@ -1053,6 +1059,77 @@ function* chunks<T>(rows: T[]): Generator<T[]> {
 
 // ---------------------------------------------------------------------------
 // Como programa: la base, desde cero
+
+
+// ---------------------------------------------------------------------------
+// Valoraciones
+
+// El valor de mercado: un precio de referencia de nuevo, en dólares, y cómo se
+// valoró cada modelo. Calibrado con anuncios de PatioTuerca y Cari Autos de 2026; los
+// modelos con pocos anuncios en Ecuador quedan como estimados de confianza baja.
+const MARKET: Readonly<Record<string, readonly [newUsd: number, basis: ValuationBasis, confidence: ValuationConfidence]>> = {
+  "Serie 500 GH": [115_000, "comparables", "medium"],
+  FVR: [90_000, "comparables", "medium"],
+  HD120: [70_000, "estimated", "low"],
+  NPR: [45_000, "comparables", "high"],
+  NHR: [34_000, "estimated", "low"],
+  NQR: [55_000, "estimated", "low"],
+  "Dutro 300": [45_000, "comparables", "medium"],
+  HD78: [48_000, "comparables", "medium"],
+  N80: [40_000, "estimated", "low"],
+  "Sprinter 515": [73_000, "estimated", "low"],
+  "N300 Max Cargo": [17_000, "comparables", "medium"],
+  H1: [42_000, "comparables", "medium"],
+  "D-Max": [34_000, "comparables", "medium"],
+  Hilux: [45_000, "comparables", "high"],
+  "BT-50": [52_000, "comparables", "medium"],
+};
+
+// Cuánto conserva cada año: los camiones pesados se deprecian más despacio.
+const KEEPS_PER_YEAR: Readonly<Record<VehicleType, number>> = {
+  heavy_truck: 0.93,
+  light_truck: 0.92,
+  van: 0.9,
+  pickup: 0.9,
+};
+
+const VALUATION_NOTES: Readonly<Record<ValuationBasis, string>> = {
+  comparables: "Anuncios comparables en PatioTuerca y Cari Autos, ajustados por año y kilometraje.",
+  estimated: "Estimado: hay pocos anuncios de este modelo en Ecuador.",
+  appraisal: "Avalúo profesional.",
+};
+
+/**
+ * Una valoración de hace pocos días y otra de hace seis meses para cada vehículo que
+ * no está dado de baja. El valor baja con la edad y el kilometraje; uno fuera de
+ * servicio vale como está, un 60 %.
+ */
+function seedValuations(tx: Tx, rng: Rng, today: string): void {
+  const fleet = tx.select().from(vehicles).where(ne(vehicles.status, "retired")).orderBy(asc(vehicles.id)).all();
+  for (const vehicle of fleet) {
+    const [newUsd, basis, confidence] = MARKET[vehicle.model] ?? [40_000, "estimated", "low"];
+    const latest = addDays(today, -rng.randint(1, 20));
+    const days = [addMonths(latest, -6), latest].filter((day) => day >= GO_LIVE);
+    for (const day of days) {
+      const age = Math.max(daysBetween(`${vehicle.year}-07-01`, day) / 365, 0.3);
+      const kmFactor = Math.max(0.6, 1 - kmOn(vehicle, day, today) / 2_000_000);
+      const stopped = day === latest && vehicle.status === "out_of_service";
+      const usd = newUsd * KEEPS_PER_YEAR[vehicle.type] ** age * kmFactor * rng.uniform(0.95, 1.05) * (stopped ? 0.6 : 1);
+      tx.insert(vehicle_valuations)
+        .values({
+          vehicle_id: vehicle.id,
+          valued_on: day,
+          // Redondeado a 100 dólares, como el Excel de valoraciones.
+          value_cents: Math.round(usd / 100) * 100 * 100,
+          basis,
+          confidence,
+          notes: VALUATION_NOTES[basis] + (stopped ? " Fuera de servicio: valor tal como está." : ""),
+          created_at: atLocal(day, 10, rng.randint(0, 59)),
+        })
+        .run();
+    }
+  }
+}
 
 /**
  * Borra el archivo de la base y sus compañeros. Si queda una migración reescrita

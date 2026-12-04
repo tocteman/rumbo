@@ -81,6 +81,30 @@ export type OdometerReading = {
   source: OdometerSource
 }
 
+/** Una valoración de mercado: el valor, la fecha y el kilometraje de ese momento. */
+export type Valuation = {
+  id: number
+  valued_on: string
+  value_usd: string
+  odometer_km: number
+  notes: string
+  created_at: string
+}
+
+/** El valor vigente de cada vehículo valorado, con los totales por sede. */
+export type FleetValuation = {
+  items: (Valuation & {
+    vehicle_id: number
+    plate: string
+    make: string
+    model: string
+    year: number
+    type: VehicleType
+    base: Base
+  })[]
+  totals: { by_base: { base: Base; value_usd: string }[]; value_usd: string }
+}
+
 export type LicenseType = 'C' | 'E'
 
 export type Driver = {

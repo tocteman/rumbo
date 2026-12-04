@@ -1,7 +1,8 @@
 import { cn } from '@cloudflare/kumo'
 import { PageTitle } from '../components/PageHeader'
 import type { FleetState, FleetVehicle } from '../api/types'
-import { useCanManageFleet } from '../auth/context'
+import { useCanManageFleet, useIsAdmin } from '../auth/context'
+import { FleetMarketValue } from '../components/MarketValue'
 import { Count, Segmented } from '../components/Segmented'
 import { EmptyRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
 import { ErrorMessage, LinkButton, Loading, SearchInput } from '../components/ui'
@@ -48,6 +49,7 @@ function matches(vehicle: FleetVehicle, q: string): boolean {
 
 export function VehiclesPage() {
   const canManage = useCanManageFleet()
+  const isAdmin = useIsAdmin()
   const [params, setParam] = useUrlState(['estado', 'sede', 'q', 'vista', 'orden'] as const)
   const fleet = useFleet()
 
@@ -121,6 +123,8 @@ export function VehiclesPage() {
       ) : (
         <FleetCards vehicles={shown} />
       )}
+
+      {isAdmin && <FleetMarketValue />}
     </div>
   )
 }

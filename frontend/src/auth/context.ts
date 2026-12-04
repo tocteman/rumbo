@@ -22,3 +22,8 @@ export function useAuth(): AuthState {
 export function useCanManageFleet(): boolean {
   return useAuth().hasRole('admin', 'fleet_manager')
 }
+
+/** Solo la gerencia (admin): el valor de mercado de la flota. */
+export function useIsAdmin(): boolean {
+  return useAuth().hasRole('admin')
+}

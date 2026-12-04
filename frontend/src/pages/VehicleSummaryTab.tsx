@@ -2,8 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { api } from '../api/client'
 import type { Assignment, OdometerReading, TimelineItem, Vehicle } from '../api/types'
-import { useCanManageFleet } from '../auth/context'
+import { useCanManageFleet, useIsAdmin } from '../auth/context'
 import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
+import { VehicleMarketValue } from '../components/MarketValue'
 import { Button, Card, ErrorMessage, Input, Link, Muted } from '../components/ui'
 import { INCIDENT_KIND, INCIDENT_STATUS } from '../lib/fleet'
 import { formatDate, formatDateTime, formatKm, formatMoney } from '../lib/format'
@@ -22,6 +23,7 @@ export function VehicleSummaryTab() {
   })
   const current = assignments.data?.find((a) => a.ends_on === null)
   const year = overview.data?.year
+  const isAdmin = useIsAdmin()
 
   return (
     <div className="space-y-6">
@@ -75,6 +77,8 @@ export function VehicleSummaryTab() {
         </Card>
         <OdometerPanel vehicle={vehicle} />
       </div>
+
+      {isAdmin && <VehicleMarketValue vehicle={vehicle} />}
     </div>
   )
 }

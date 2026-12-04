@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rumbo para el directorio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: un informe corto para el directorio, sobrio y claro
+   IDEA la hoja de ruta de una transportista: el mapa de sus carreteras abre la carpeta
+   PICTURE el mapa del Austro dibujado con las coordenadas del propio código de Rumbo
+   COLOUR blanco, tinta casi negra, el azul de marca de la app #056dff; verde, naranja y rojo solo para estados
+   TYPE Schibsted Grotesk, la letra de la app, en todo
+   LAYOUT pestañas arriba; página 1 texto y cifras a la izquierda, mapa alto a la derecha; en teléfono se apila */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#15171a,#e9ecef);--soft:light-dark(#5b6168,#9aa3ad);--rule:light-dark(#e3e6ea,#262b33);--panel:light-dark(#f4f6f8,#161a20);--blue:light-dark(#056dff,#5c9dff);--blue-tint:light-dark(#e8f1ff,#13233d);--ok:light-dark(#16803c,#4ade80);--warn:light-dark(#b45309,#fbbf24);--bad:light-dark(#c0261c,#f87171)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue)}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:max(5vw,16px)}
+header{border-bottom:1px solid var(--rule);background:var(--bg)}
+.top{display:flex;align-items:center;gap:12px;padding-block:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;line-height:1.1}
+.brand small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
+nav a{flex:none;padding:12px 14px;min-height:44px;color:var(--soft);text-decoration:none;font-weight:500;border-bottom:2px solid transparent}
+nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--blue)}
+nav a:hover{color:var(--ink)}
+nav a:focus-visible,.pager a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+section{display:none;padding-block:clamp(28px,4vw,56px)}
+section.on{display:block}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 16px;text-wrap:balance;font-weight:700}
+h2{font-size:22px;line-height:1.2;margin:40px 0 12px;letter-spacing:-.01em}
+p{margin:0 0 14px;max-width:66ch}
+.lead{font-size:19px;color:var(--ink)}
+.muted{color:var(--soft)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:start}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin:24px 0}
+.figs div{background:var(--bg);padding:14px 16px}
+.figs b{display:block;font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+.figs span{font-size:14px;color:var(--soft)}
+.map{position:relative;height:clamp(420px,62vw,640px);background:var(--panel);border-radius:12px}
+.map>svg{position:absolute;inset:0;width:100%;height:100%}
+.map svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.cap{font-size:14px;color:var(--soft);margin-top:8px}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:8px}
+.who div{border-top:2px solid var(--ink);padding-top:10px}
+.who b{display:block}
+.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
+.mods h2{grid-column:1/-1}
+.mod{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--rule)}
+.mod b{font-weight:700}
+.mod p{margin:0;color:var(--soft)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:500;color:var(--soft)}
+td:first-child{font-weight:500}
+.y{color:var(--ok)}.p{color:var(--warn)}.n{color:var(--soft)}
+figure{margin:0}
+.diag{min-width:640px}
+.diag svg{display:block;width:100%;height:auto;color:var(--ink)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:8px}
+.rules div{background:var(--panel);border-radius:10px;padding:16px 18px}
+.rules b{display:block;margin-bottom:4px}
+.rules p{margin:0;color:var(--soft)}
+.chain{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0;padding:0;list-style:none}
+.chain li{background:var(--blue-tint);color:var(--ink);padding:6px 12px;border-radius:999px;font-weight:500}
+.chain li.arrow{background:none;padding:0;color:var(--soft)}
+.arch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr) auto minmax(0,1fr);gap:12px;align-items:center;margin:8px 0 8px}
+.box{border:1px solid var(--rule);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.box.main{border-color:var(--blue);background:var(--blue-tint)}
+.box b{display:block}
+.box span{font-size:14px;color:var(--soft)}
+.link{font-size:14px;color:var(--soft);text-align:center;white-space:nowrap}
+.notes{padding-left:1.2em}
+.notes li{margin-bottom:8px;max-width:70ch}
+.time{list-style:none;margin:8px 0 0;padding:0}
+.time li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:20px;padding:16px 0;border-top:1px solid var(--rule)}
+.time .m{font-weight:700;white-space:nowrap}
+.time b{display:block}
+.time p{margin:2px 0 0;color:var(--soft)}
+.time li.now .m{color:var(--blue)}
+.team{color:var(--soft);font-size:15px}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:40px;padding-top:16px;border-top:1px solid var(--rule)}
+.pager a{text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+footer{border-top:1px solid var(--rule);padding-block:18px;font-size:14px;color:var(--soft)}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.mods{grid-template-columns:minmax(0,1fr)}.map{height:min(560px,120vw)}}
+@media(max-width:700px){.arch{grid-template-columns:minmax(0,1fr)}.link{text-align:left}.rules,.who{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.mod{grid-template-columns:minmax(0,1fr);gap:2px}.time li{grid-template-columns:minmax(0,1fr);gap:2px}table{font-size:13px}th,td{padding:8px 6px}.brand small{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c86ff"/><stop offset="1" stop-color="#056dff"/></linearGradient></defs><circle cx="16" cy="16" r="14" fill="url(#g)"/><path d="M16 5l4 11-4 11-4-11z" fill="#fff"/><circle cx="16" cy="16" r="2" fill="#056dff"/></svg>
+      <div>Rumbo<small>Transportes Rumbo Austral</small></div>
+    </div>
+  </div>
+  <div class="wrap"><nav aria-label="Páginas" id="nav"></nav></div>
+</header>
+
+<main class="wrap">
+
+<section data-id="que-es" data-t="Qué es Rumbo">
+  <div class="hero">
+    <div>
+      <h1>Rumbo: la flota de Rumbo Austral en una sola aplicación</h1>
+      <p class="lead">Rumbo es la aplicación con la que Transportes Rumbo Austral administra su flota. Reúne en un solo lugar los vehículos, sus conductores, el mantenimiento, el taller y los viajes por el Austro.</p>
+      <p>Cada mañana responde lo que antes había que averiguar por teléfono o en hojas de cálculo: qué vehículos están disponibles, cuáles tienen un servicio vencido, qué se dañó y quién lo está reparando, y dónde va cada camión en este momento.</p>
+      <div class="figs" id="figs"></div>
+      <h2>Quién la usa</h2>
+      <div class="who">
+        <div><b>Jefe de flota</b><span class="muted">Decide: asigna conductores, abre órdenes y resuelve incidentes.</span></div>
+        <div><b>Mecánicos</b><span class="muted">Trabajan sus órdenes y registran costos y servicios.</span></div>
+        <div><b>Administración</b><span class="muted">Ve todo y gestiona los usuarios.</span></div>
+      </div>
+    </div>
+    <figure>
+      <div class="map" id="map" role="img" aria-label="Mapa de las siete carreteras que cubre Rumbo, entre Guayaquil, Machala, Loja, Cuenca, Azogues, Paute y Gualaceo"></div>
+      <figcaption class="cap">Las carreteras que cubre Rumbo, dibujadas con las coordenadas que usa la propia aplicación. En azul, las dos sedes.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section data-id="que-hace" data-t="Qué hace">
+  <h1>Ocho pantallas: cuatro para el taller y cuatro para la flota</h1>
+  <p class="lead">El menú se divide en lo que se decide y se repara, y en lo que se mueve.</p>
+  <div class="mods" id="mods"></div>
+  <h2>Qué puede hacer cada rol</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Función</th><th>Administración</th><th>Jefe de flota</th><th>Mecánico</th></tr></thead>
+      <tbody id="roles"></tbody>
+    </table>
+  </div>
+</section>
+
+<section data-id="informacion" data-t="Qué información maneja">
+  <h1>Todo gira alrededor del vehículo</h1>
+  <p class="lead">Cada dato de Rumbo cuelga de un vehículo: quién lo maneja, a dónde va, qué mantenimiento le toca, qué le pasó y qué se le reparó.</p>
+  <div class="scroll">
+    <figure class="diag">
+      <svg viewBox="0 0 760 430" role="img" aria-label="El vehículo en el centro: un conductor se le asigna, hace viajes, lleva su kilometraje, tiene planes de mantenimiento, le ocurren incidentes y entra al taller con órdenes de trabajo. El incidente se resuelve con una orden; la orden completada registra un servicio, y el servicio reinicia el plan.">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.4" opacity=".55" marker-end="url(#ar)">
+          <line x1="182" y1="200" x2="300" y2="200"/>
+          <line x1="380" y1="172" x2="380" y2="78"/>
+          <line x1="440" y1="172" x2="580" y2="78"/>
+          <line x1="460" y1="200" x2="572" y2="200"/>
+          <line x1="380" y1="228" x2="380" y2="332"/>
+          <line x1="150" y1="332" x2="318" y2="228"/>
+          <line x1="188" y1="360" x2="300" y2="360"/>
+          <line x1="460" y1="360" x2="572" y2="360"/>
+          <line x1="650" y1="332" x2="650" y2="228"/>
+        </g>
+        <g font-size="13" fill="currentColor" text-anchor="middle" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">
+          <text x="241" y="192">se asigna a</text>
+          <text x="380" y="130" text-anchor="start" dx="8">hace</text>
+          <text x="522" y="118">lleva</text>
+          <text x="516" y="192">tiene</text>
+          <text x="388" y="285" text-anchor="start">entra al taller con</text>
+          <text x="226" y="272">le ocurre a</text>
+          <text x="244" y="352">se resuelve con</text>
+          <text x="516" y="352">al completarse</text>
+          <text x="658" y="285" text-anchor="start">reinicia</text>
+        </g>
+        <g font-size="15" text-anchor="middle">
+          <rect x="300" y="172" width="160" height="56" rx="10" fill="var(--blue)"/>
+          <text x="380" y="205" fill="#fff" font-weight="700">Vehículo</text>
+          <g fill="var(--panel)" stroke="var(--rule)">
+            <rect x="40" y="176" width="142" height="48" rx="10"/>
+            <rect x="300" y="30" width="160" height="48" rx="10"/>
+            <rect x="572" y="30" width="156" height="48" rx="10"/>
+            <rect x="572" y="176" width="156" height="52" rx="10"/>
+            <rect x="300" y="332" width="160" height="56" rx="10"/>
+            <rect x="40" y="332" width="148" height="56" rx="10"/>
+            <rect x="572" y="332" width="156" height="56" rx="10"/>
+          </g>
+          <g fill="currentColor">
+            <text x="111" y="205">Conductor</text>
+            <text x="380" y="59">Viaje</text>
+            <text x="650" y="59">Kilometraje</text>
+            <text x="650" y="198">Plan de</text><text x="650" y="217">mantenimiento</text>
+            <text x="380" y="356">Orden de</text><text x="380" y="375">trabajo</text>
+            <text x="114" y="366">Incidente</text>
+            <text x="650" y="356">Servicio</text><text x="650" y="375">realizado</text>
+          </g>
+        </g>
+      </svg>
+    </figure>
+  </div>
+  <p class="cap">Un viaje guarda además su cliente, su carga, su peso y las posiciones del GPS. Los usuarios y sus roles van aparte: no son parte de la flota.</p>
+
+  <h2>Lo que el sistema cuida solo</h2>
+  <div class="rules">
+    <div><b>El estado de cada vehículo se calcula</b><p>Operativo, en ruta, en taller o detenido: sale de sus viajes, órdenes e incidentes. Nadie tiene que acordarse de cambiarlo.</p></div>
+    <div><b>El mantenimiento vence por km o por fecha</b><p>Lo que ocurra primero. Se avisa cuando faltan 15 días o 1.000 km.</p></div>
+    <div><b>Una reparación cierra el círculo</b><p>Al completar una orden que cumple un plan, queda registrado el servicio, el plan vuelve a empezar y se actualiza el kilometraje.</p></div>
+    <div><b>Las reglas del negocio no se saltan</b><p>Un camión pesado solo se asigna a conductores con licencia tipo E, la cédula se valida y el kilometraje nunca retrocede.</p></div>
+  </div>
+
+  <h2>Cómo se resuelve un daño</h2>
+  <ul class="chain">
+    <li>Se reporta un incidente</li><li class="arrow">→</li>
+    <li>El jefe de flota decide</li><li class="arrow">→</li>
+    <li>Se abre una orden de trabajo</li><li class="arrow">→</li>
+    <li>El mecánico la completa</li><li class="arrow">→</li>
+    <li>El vehículo vuelve a estar operativo</li>
+  </ul>
+  <p class="cap">El jefe de flota también puede sumar el incidente a una orden ya abierta, o cerrarlo con una nota si no hace falta reparar.</p>
+</section>
+
+<section data-id="tecnologia" data-t="Con qué está hecho">
+  <h1>Un solo lenguaje, un solo servidor, poco que mantener</h1>
+  <p class="lead">Rumbo está escrito de punta a punta en TypeScript. Corre como un solo programa en un servidor propio, con la base de datos en un archivo que se respalda antes de cada actualización.</p>
+  <div class="arch">
+    <div class="box"><b>Navegador o teléfono</b><span>La aplicación, en modo claro u oscuro</span></div>
+    <div class="link">HTTPS →</div>
+    <div class="box main"><b>Servidor de Rumbo</b><span>Una sola aplicación: entrega las pantallas, aplica las reglas y transmite «En vivo»</span></div>
+    <div class="link">← lee y escribe</div>
+    <div class="box"><b>Base de datos</b><span>SQLite: un archivo, con respaldo automático</span></div>
+  </div>
+  <p class="cap">El GPS de los camiones le habla al mismo servidor, con su propia clave.</p>
+
+  <h2>Las piezas</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Pieza</th><th>Qué usamos</th><th>Por qué</th></tr></thead>
+      <tbody id="stack"></tbody>
+    </table>
+  </div>
+
+  <h2>Conviene saber</h2>
+  <ul class="notes">
+    <li>«En vivo» hoy se alimenta de un <b>simulador de GPS</b> que mueve los camiones por las carreteras reales. La aplicación ya recibe datos de equipos de verdad: falta conectar los equipos.</li>
+    <li>Todo corre en <b>un solo servidor</b>. Es suficiente para el tamaño de la flota y simple de operar. Crecer a varios servidores pediría algunos cambios.</li>
+    <li>La dirección actual es provisional (<code>rumbo.167-233-243-251.sslip.io</code>). Conviene pasarla a un dominio de la empresa.</li>
+  </ul>
+</section>
+
+<section data-id="historia" data-t="Cómo llegamos aquí">
+  <h1>De la primera pantalla al seguimiento en vivo, en once meses</h1>
+  <p class="lead">Rumbo se construyó por partes, una función a la vez, a lo largo de 2026.</p>
+  <ol class="time" id="time"></ol>
+  <p class="team">Equipo: Mateo Cárdenas, Daniela Ortiz, Paúl Siguencia, Valeria Mora y Juan Francisco Vinueza.</p>
+</section>
+
+<div class="pager" id="pager"></div>
+</main>
+
+<footer><div class="wrap">Preparado a partir del código de Rumbo al 4 de diciembre de 2026.</div></footer>
+
+<script>
+{
+const pages = [...document.querySelectorAll('section')].map((s) => ({ id: s.dataset.id, t: s.dataset.t }))
+const nav = document.getElementById('nav')
+const pager = document.getElementById('pager')
+nav.innerHTML = pages.map((p) => `<a href="#${p.id}">${p.t}</a>`).join('')
+
+function show() {
+  const id = pages.some((p) => p.id === location.hash.slice(1)) ? location.hash.slice(1) : pages[0].id
+  const i = pages.findIndex((p) => p.id === id)
+  for (const s of document.querySelectorAll('section')) s.classList.toggle('on', s.dataset.id === id)
+  for (const a of nav.querySelectorAll('a')) { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current') }
+  const prev = pages[i - 1], next = pages[i + 1]
+  pager.innerHTML = (prev ? `<a href="#${prev.id}">← ${prev.t}</a>` : '<span></span>') + (next ? `<a href="#${next.id}">${next.t} →</a>` : '')
+  if (id === 'que-es') draw()
+}
+
+// Las carreteras de server/src/services/roads.ts: origen, destino, km y puntos intermedios.
+const cities = { Azogues: [-2.74, -78.847], Cuenca: [-2.897, -79.004], Gualaceo: [-2.892, -78.778], Guayaquil: [-2.189, -79.889], Loja: [-3.993, -79.204], Machala: [-3.258, -79.955], Paute: [-2.777, -78.759] }
+const roads = [
+  ['Cuenca', 'Guayaquil', 195, [['Sayausí', -2.871, -79.073], ['Tres Cruces', -2.79, -79.232], ['Molleturo', -2.796, -79.427], ['Puerto Inca', -2.54, -79.545], ['Virgen de Fátima', -2.345, -79.64], ['Durán', -2.17, -79.83]]],
+  ['Cuenca', 'Machala', 185, [['Tarqui', -3.0, -79.04], ['Girón', -3.159, -79.149], ['Santa Isabel', -3.275, -79.315], ['Uzhcurrumi', -3.33, -79.6], ['Pasaje', -3.327, -79.806]]],
+  ['Cuenca', 'Loja', 205, [['Cumbe', -3.09, -79.01], ['Nabón', -3.29, -79.07], ['Oña', -3.475, -79.163], ['Saraguro', -3.621, -79.237], ['San Lucas', -3.73, -79.26]]],
+  ['Cuenca', 'Azogues', 33, [['Challuabamba', -2.866, -78.93], ['El Descanso', -2.822, -78.879]]],
+  ['Cuenca', 'Paute', 42, [['Challuabamba', -2.866, -78.93], ['El Descanso', -2.822, -78.879], ['Bulán', -2.795, -78.81]]],
+  ['Cuenca', 'Gualaceo', 36, [['Challuabamba', -2.866, -78.93], ['El Descanso', -2.822, -78.879], ['Jadán', -2.858, -78.83]]],
+  ['Guayaquil', 'Machala', 185, [['Durán', -2.17, -79.83], ['Virgen de Fátima', -2.345, -79.64], ['Puerto Inca', -2.54, -79.545], ['Naranjal', -2.674, -79.618], ['Balao', -2.911, -79.813], ['El Guabo', -3.239, -79.831]]],
+]
+const bases = ['Cuenca', 'Guayaquil']
+// Dónde va la etiqueta de cada ciudad: a la derecha, a la izquierda, arriba o abajo.
+const side = { Guayaquil: 'r', Machala: 'b', Loja: 'r', Cuenca: 'br', Azogues: 't', Paute: 'r', Gualaceo: 'r' }
+const towns = ['Molleturo', 'Girón', 'Saraguro', 'Naranjal', 'Santa Isabel', 'Oña']
+
+const km = roads.reduce((s, r) => s + r[2], 0)
+document.getElementById('figs').innerHTML = [
+  [bases.length, 'sedes: Cuenca y Guayaquil'],
+  [Object.keys(cities).length, 'ciudades de destino'],
+  [roads.length, 'carreteras'],
+  [km.toLocaleString('es-EC') + ' km', 'de vías cubiertas'],
+].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('')
+
+const box = document.getElementById('map')
+function draw() {
+  const W = box.clientWidth, H = box.clientHeight
+  if (!W || !H) return
+  const pad = { l: 44, r: W < 520 ? 78 : 96, t: 40, b: 36 }
+  const lats = [-2.15, -4.01], lons = [-79.97, -78.74]
+  // Igual escala en los dos ejes: un grado de longitud mide casi lo mismo que uno de latitud cerca del ecuador.
+  const k = Math.min((W - pad.l - pad.r) / (lons[1] - lons[0]), (H - pad.t - pad.b) / (lats[0] - lats[1]))
+  const ox = pad.l + (W - pad.l - pad.r - k * (lons[1] - lons[0])) / 2
+  const oy = pad.t + (H - pad.t - pad.b - k * (lats[0] - lats[1])) / 2
+  const X = (lon) => ox + (lon - lons[0]) * k, Y = (lat) => oy + (lats[0] - lat) * k
+  const pts = {}
+  let out = ''
+  for (const [a, b, , stops] of roads) {
+    const line = [[a, ...cities[a]], ...stops, [b, ...cities[b]]]
+    for (const [n, la, lo] of line) pts[n] = [la, lo]
+    out += `<polyline points="${line.map(([, la, lo]) => X(lo).toFixed(1) + ',' + Y(la).toFixed(1)).join(' ')}" fill="none" stroke="var(--soft)" stroke-opacity=".55" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`
+  }
+  if (W >= 420) for (const t of towns) {
+    const [la, lo] = pts[t]
+    out += `<circle cx="${X(lo)}" cy="${Y(la)}" r="2.5" fill="var(--soft)"/><text x="${X(lo) + 7}" y="${Y(la) + 4}" font-size="12" fill="var(--soft)">${t}</text>`
+  }
+  for (const [c, [la, lo]] of Object.entries(cities)) {
+    const x = X(lo), y = Y(la), base = bases.includes(c)
+    const s = side[c]
+    const [tx, ty, anchor] = s === 't' ? [x, y - 12, 'middle'] : s === 'b' ? [x, y + 24, 'middle'] : s === 'br' ? [x + 12, y + 24, 'start'] : [x + 12, y + 5, 'start']
+    out += base
+      ? `<circle cx="${x}" cy="${y}" r="9" fill="var(--blue)"/><circle cx="${x}" cy="${y}" r="3.5" fill="var(--panel)"/>`
+      : `<circle cx="${x}" cy="${y}" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>`
+    out += `<text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="${base ? 16 : 14}" font-weight="${base ? 700 : 500}" fill="${base ? 'var(--blue)' : 'var(--ink)'}">${c}</text>`
+  }
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${out}</svg>`
+}
+const mapObserver = new ResizeObserver(draw)
+mapObserver.observe(box)
+
+const mods = [
+  ['Taller', [
+    ['Hoy', 'El resumen del día: vehículos disponibles, servicios vencidos, órdenes abiertas, incidentes y licencias por resolver, y el gasto del último mes.'],
+    ['Órdenes de trabajo', 'Las reparaciones del taller, de abiertas a completadas, con su mecánico, mano de obra y repuestos.'],
+    ['Incidentes', 'Lo que se daña o detiene a un vehículo, en la vía o en la sede, y la decisión sobre qué hacer.'],
+    ['Mantenimiento', 'Los planes preventivos de cada vehículo (aceite, frenos, embrague, llantas, alineación, revisión general) y cuándo vence cada uno.'],
+  ]],
+  ['Flota', [
+    ['Vehículos', 'La flota con su estado y su desgaste. La ficha de cada uno muestra su historia, los km del año y el costo por km.'],
+    ['En vivo', 'El mapa con los camiones en ruta, su hora estimada de llegada y la bitácora de lo que va pasando.'],
+    ['Viajes', 'Cada viaje con su conductor, cliente, carga y peso, de la salida a la llegada.'],
+    ['Conductores', 'Sus datos, cédula, tipo de licencia y vencimiento, y el vehículo que tienen asignado.'],
+  ]],
+]
+document.getElementById('mods').innerHTML = mods.map(([g, items]) =>
+  `<h2>${g}</h2>` + items.map(([n, d]) => `<div class="mod"><b>${n}</b><p>${d}</p></div>`).join('')).join('')
+
+const E = '<span class="y">Ve y edita</span>', V = '<span class="p">Ve</span>', N = '<span class="n">—</span>'
+const roles = [
+  ['«Hoy»', 'Todo', 'Todo', 'Solo el taller'],
+  ['Vehículos, conductores y asignaciones', E, E, V],
+  ['Mantenimiento', E, E, 'Registra servicios'],
+  ['Órdenes de trabajo', E, E, 'Solo las suyas'],
+  ['Incidentes', 'Reporta y decide', 'Reporta y decide', 'Reporta'],
+  ['Viajes y «En vivo»', E, E, V],
+  ['Usuarios', E, N, N],
+]
+document.getElementById('roles').innerHTML = roles.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')
+
+const stack = [
+  ['Pantallas', 'React, con Kumo, el sistema de diseño de Cloudflare', 'Una interfaz ordenada y consistente que funciona igual en computador y en teléfono.'],
+  ['Servidor', 'Node.js con Hono', 'El mismo lenguaje que las pantallas: un solo equipo mantiene todo.'],
+  ['Base de datos', 'SQLite', 'Un archivo, sin un servidor de base aparte. Se respalda antes de cada actualización.'],
+  ['Tiempo real', 'Server-Sent Events', 'Lo que reporta el GPS aparece en «En vivo» al instante, sin recargar.'],
+  ['Seguridad', 'Contraseñas cifradas y sesiones que vencen', 'La sesión se cierra tras 8 horas sin uso, y un correo se bloquea 15 minutos tras 10 intentos fallidos.'],
+  ['Calidad', 'Casi 60 archivos de pruebas automáticas', 'Corren en cada cambio y antes de cada publicación. Si fallan, no se publica.'],
+  ['Alojamiento', 'Servidor propio con HTTPS', 'Costo bajo y control total de los datos.'],
+]
+document.getElementById('stack').innerHTML = stack.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')
+
+const time = [
+  ['Enero', 'Primeros pasos', 'Inicio de sesión y registro de vehículos.'],
+  ['Feb. y mar.', 'Mantenimiento', 'Planes por vehículo, cálculo de vencimientos y registro de servicios hechos.'],
+  ['Abr. y may.', 'Roles y usuarios', 'Administración, jefe de flota y mecánico, cada uno con sus permisos. Búsqueda y filtros de la flota.'],
+  ['Jun. y jul.', 'La ficha del vehículo', 'Su historia en un solo lugar, el kilometraje y el registro de conductores.'],
+  ['Ago. y sep.', 'Asignaciones, tablero y taller', 'Quién maneja qué vehículo, el tablero de inicio y las órdenes de trabajo.'],
+  ['Octubre', 'Viajes y nuevo diseño', 'Registro de viajes, el diseño actual y la primera publicación en el servidor.'],
+  ['Diciembre', 'En vivo y una base más sólida', 'Seguimiento de los camiones en el mapa, el servidor reescrito en un solo lenguaje, pruebas automáticas en cada cambio, y la gestión de incidentes con la nueva pantalla «Hoy».'],
+]
+document.getElementById('time').innerHTML = time.map(([m, t, d], i) =>
+  `<li class="${i === time.length - 1 ? 'now' : ''}"><span class="m">${m}</span><div><b>${t}</b><p>${d}</p></div></li>`).join('')
+
+addEventListener('hashchange', () => { show(); scrollTo(0, 0) })
+show()
+}
+</script>
+</body>
+</html>

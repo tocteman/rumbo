@@ -24,6 +24,7 @@ import {
   trip_positions,
   trips,
   users,
+  vehicle_valuations,
   vehicles,
   work_orders,
   type Base,
@@ -160,6 +161,7 @@ const TABLES: readonly (readonly [string, SQLiteTable])[] = [
   ["trips", trips],
   ["trip_positions", trip_positions],
   ["trip_events", trip_events],
+  ["vehicle_valuations", vehicle_valuations],
 ];
 
 /** Cuántas filas quedaron en cada tabla, para imprimir. */
@@ -202,6 +204,7 @@ export async function seedDemo(db: Db, at: { today: string; now: Date }): Promis
     seedTrips(tx, rng, today, now, fleet, history);
     // Con su propio generador: los incidentes no cambian nada de lo sembrado antes.
     seedIncidents(tx, createRng(2027), today, now);
+    seedValuations(tx, today, now, fleet);
   });
   return summarize(db);
 }
@@ -1049,6 +1052,49 @@ const CHUNK = 500;
 
 function* chunks<T>(rows: T[]): Generator<T[]> {
   for (let i = 0; i < rows.length; i += CHUNK) yield rows.slice(i, i + CHUNK);
+}
+
+// ---------------------------------------------------------------------------
+// Valor de mercado
+
+const FROM_LISTINGS = "Promedio de anuncios en Patiotuerca del mismo modelo, ajustado por km y estado";
+const EXTRAPOLATED = "Estimación: sin anuncios del mismo modelo y año en Ecuador";
+
+/**
+ * La valoración de la flota demo hecha el 4 de diciembre de 2026 con anuncios de
+ * Patiotuerca, en dólares. Va por placa: las placas salen del generador con su
+ * semilla fija y no cambian con la fecha.
+ */
+const VALUATIONS: Record<string, readonly [usd: number, fromListings: boolean]> = {
+  "ADF-7145": [53000, true], "ACE-3979": [28000, false], "AUY-9479": [26000, false], "AVH-9267": [54000, true],
+  "AZR-6662": [58000, false], "OHM-2596": [30000, false], "GNU-7909": [44000, false], "GCY-9342": [30000, false],
+  "UXA-9716": [31500, false], "AXW-9671": [31000, false], "GAG-8453": [33500, false], "UVF-3895": [17000, false],
+  "AOD-6647": [31000, false], "UJB-4592": [28000, true], "GGM-3056": [17500, false], "OCE-2636": [14500, true],
+  "APZ-4266": [15000, false], "GRT-2205": [22000, false], "ABL-5142": [22000, false], "ACF-8848": [30000, true],
+  "GZO-3786": [16500, false], "UFZ-2342": [29000, true], "AAR-4803": [19000, false], "AIM-5923": [19000, false],
+  "AUV-6748": [21000, false], "GND-9867": [9000, false], "UKJ-7689": [45000, false], "GYP-8508": [42000, false],
+  "GDJ-7034": [31000, false], "UUG-5646": [30000, false], "ANY-4182": [14000, false], "OZY-1289": [15500, false],
+  "AOC-8502": [14500, true], "ANX-8366": [16000, true], "GME-6630": [20500, true], "AGY-6857": [24500, true],
+  "GLX-7322": [26500, true], "GVT-2438": [49000, true], "APN-4910": [46500, true], "AGO-4745": [16500, true],
+};
+
+function seedValuations(tx: Tx, today: string, now: Date, fleet: Vehicle[]): void {
+  for (const vehicle of fleet) {
+    const valuation = VALUATIONS[vehicle.plate];
+    // Un vehículo que el generador agregue después queda sin valorar, como uno nuevo.
+    if (!valuation) continue;
+    const [usd, fromListings] = valuation;
+    tx.insert(vehicle_valuations)
+      .values({
+        vehicle_id: vehicle.id,
+        valued_on: today,
+        value_cents: usd * 100,
+        odometer_km: vehicle.odometer_km,
+        notes: fromListings ? FROM_LISTINGS : EXTRAPOLATED,
+        created_at: now,
+      })
+      .run();
+  }
 }
 
 // ---------------------------------------------------------------------------

@@ -173,6 +173,26 @@ export const odometer_readings = sqliteTable(
   (t) => [index("ix_odometer_readings_vehicle_id").on(t.vehicle_id)],
 );
 
+// El valor de mercado caduca con la fecha y el kilometraje: por eso es un historial
+// y no una columna de `vehicles`. El vigente es el más reciente.
+export const vehicle_valuations = sqliteTable(
+  "vehicle_valuations",
+  {
+    id: integer("id").primaryKey(),
+    vehicle_id: integer("vehicle_id")
+      .notNull()
+      .references(() => vehicles.id, { onDelete: "cascade" }),
+    valued_on: text("valued_on").notNull(),
+    value_cents: integer("value_cents").notNull(),
+    odometer_km: integer("odometer_km").notNull(),
+    notes: text("notes")
+      .notNull()
+      .$defaultFn(() => ""),
+    created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
+  },
+  (t) => [index("ix_vehicle_valuations_vehicle_id").on(t.vehicle_id)],
+);
+
 export const drivers = sqliteTable("drivers", {
   id: integer("id").primaryKey(),
   first_name: text("first_name").notNull(),

@@ -76,6 +76,8 @@ export type OrderFields = {
   description: string;
   priority: Priority;
   assignee_id: number | null;
+  labor_cents?: number;
+  parts_cents?: number;
 };
 
 /** Abre una orden: el vehículo no puede estar dado de baja, el mecánico y el plan se comprueban. */
@@ -87,7 +89,12 @@ export function createOrder(tx: Tx, data: OrderFields): WorkOrder {
   // El número sale dentro de la misma transacción que el INSERT.
   return tx
     .insert(work_orders)
-    .values({ number: nextNumber(tx), ...data })
+    .values({
+      number: nextNumber(tx),
+      ...data,
+      labor_cents: data.labor_cents ?? 0,
+      parts_cents: data.parts_cents ?? 0,
+    })
     .returning()
     .get();
 }

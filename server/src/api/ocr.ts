@@ -7,18 +7,39 @@ import type { AppEnv } from "../app.ts";
 import { FLEET_MANAGERS, requireRole, requireSession } from "../auth.ts";
 import { ocr_documents } from "../db/schema.ts";
 import { fail, validate } from "../errors.ts";
+import { MoneyError, toCents } from "../money.ts";
 import { extractOrderFromImage, type OcrOrderProposal } from "../services/llm-ocr.ts";
 import { createOrder, loadOrderOut } from "../services/work-orders.ts";
 import { z } from "zod";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MIME_TYPES = new Set(["image/png", "image/jpeg", "application/pdf"]);
+const money = z
+  .union([z.string(), z.number()])
+  .nullable()
+  .default(null)
+  .transform((value, ctx): number => {
+    if (value === null || value === "") return 0;
+    try {
+      const cents = toCents(value);
+      if (cents === null) throw new MoneyError();
+      return cents;
+    } catch (error) {
+      if (error instanceof MoneyError) {
+        ctx.addIssue({ code: "custom", message: "debe ser un monto válido con hasta dos decimales", input: value });
+        return z.NEVER;
+      }
+      throw error;
+    }
+  });
 const confirmSchema = z.strictObject({
   vehicle_id: z.number().int().positive(),
   description: z.string().trim().min(1).max(500),
   priority: z.enum(["low", "medium", "high"]).default("medium"),
   plan_id: z.number().int().positive().nullable().default(null),
   assignee_id: z.number().int().positive().nullable().default(null),
+  labor_usd: money,
+  parts_usd: money,
 });
 
 export function ocrRoutes(): Hono<AppEnv> {
@@ -33,16 +54,17 @@ export function ocrRoutes(): Hono<AppEnv> {
     if (file.size > MAX_BYTES) fail(422, "El archivo admite como máximo 10 MB");
 
     const id = randomUUID();
+    const bytes = Buffer.from(await file.arrayBuffer());
     const extension = extensionFor(file.type);
     const relativePath = path.join("ocr", `${id}${extension}`);
     const absolutePath = path.join(c.var.config.ocrUploadDir, `${id}${extension}`);
     await mkdir(c.var.config.ocrUploadDir, { recursive: true });
-    await writeFile(absolutePath, Buffer.from(await file.arrayBuffer()), { flag: "wx" });
+    await writeFile(absolutePath, bytes, { flag: "wx" });
 
     let proposal: OcrOrderProposal | null = null;
     let extractionError: string | null = null;
     try {
-      proposal = await extractOrderFromImage(c.var.config, Buffer.from(await file.arrayBuffer()), file.type);
+      proposal = await extractOrderFromImage(c.var.config, bytes, file.type);
     } catch (error) {
       extractionError = error instanceof Error ? error.message : "No se pudo interpretar el documento";
     }
@@ -83,7 +105,8 @@ export function ocrRoutes(): Hono<AppEnv> {
         const document = tx.select().from(ocr_documents).where(eq(ocr_documents.id, documentId)).get();
         if (!document) fail(404, "Documento OCR no encontrado");
         if (document.status !== "pending") fail(409, "El documento OCR ya fue procesado");
-        const created = createOrder(tx, data);
+        const { labor_usd: laborCents, parts_usd: partsCents, ...orderData } = data;
+        const created = createOrder(tx, { ...orderData, labor_cents: laborCents, parts_cents: partsCents });
         tx.update(ocr_documents)
           .set({ status: "validated", vehicle_id: data.vehicle_id, work_order_id: created.id, updated_at: new Date() })
           .where(eq(ocr_documents.id, documentId))

@@ -3,13 +3,15 @@ import { Hono } from "hono";
 import type { AppEnv } from "../app.ts";
 import { FLEET_MANAGERS, requireRole, requireSession } from "../auth.ts";
 import { localToday } from "../clock.ts";
-import { odometer_readings, vehicles } from "../db/schema.ts";
+import { odometer_readings, vehicle_valuations, vehicles } from "../db/schema.ts";
 import { matchesAny } from "../db/search.ts";
 import { fail, validate } from "../errors.ts";
 import { odometerReadingIn, vehicleCreate, vehicleListQuery, vehicleParam, vehicleUpdate } from "../schemas/vehicles.ts";
+import { valuationCreate, valuationIdParam, valuationUpdate } from "../schemas/valuations.ts";
 import { closeCurrentAssignment } from "../services/assignments.ts";
 import { readingOut, recordReading } from "../services/odometer.ts";
 import { getVehicleOr404, vehicleOut } from "../services/vehicles.ts";
+import { valuationOut, valuationsForVehicle } from "../services/valuations.ts";
 
 /** /api/vehicles: la flota y las lecturas del odómetro. */
 export function vehicleRoutes(): Hono<AppEnv> {
@@ -86,6 +88,64 @@ export function vehicleRoutes(): Hono<AppEnv> {
       .all();
     return c.json(readings.map(readingOut));
   });
+
+  routes.get("/:vehicle_id/valuations", requireSession, validate({ param: vehicleParam }), (c) => {
+    const { vehicle_id: vehicleId } = c.req.valid("param");
+    getVehicleOr404(c.var.db, vehicleId);
+    return c.json(valuationsForVehicle(c.var.db, vehicleId).map(valuationOut));
+  });
+
+  routes.post(
+    "/:vehicle_id/valuations",
+    ...fleetManager,
+    validate({ param: vehicleParam, json: valuationCreate }),
+    (c) => {
+      const { db } = c.var;
+      const { vehicle_id: vehicleId } = c.req.valid("param");
+      const data = c.req.valid("json");
+      const valuation = db
+        .insert(vehicle_valuations)
+        .values({
+          vehicle_id: vehicleId,
+          estimated_value_cents: data.estimated_value_cents,
+          valued_on: data.valued_on,
+          odometer_km: data.odometer_km,
+          confidence: data.confidence,
+          method: data.method,
+          notes: data.notes,
+        })
+        .returning()
+        .get();
+      return c.json(valuationOut(valuation), 201);
+    },
+  );
+
+  routes.patch(
+    "/:vehicle_id/valuations/:valuation_id",
+    ...fleetManager,
+    validate({ param: valuationIdParam, json: valuationUpdate }),
+    (c) => {
+      const { db } = c.var;
+      const { vehicle_id: vehicleId, valuation_id: valuationId } = c.req.valid("param");
+      const data = c.req.valid("json");
+      getVehicleOr404(db, vehicleId);
+      const updated = db
+        .update(vehicle_valuations)
+        .set({
+          estimated_value_cents: data.estimated_value_cents,
+          valued_on: data.valued_on,
+          odometer_km: data.odometer_km,
+          confidence: data.confidence,
+          method: data.method,
+          notes: data.notes,
+        })
+        .where(and(eq(vehicle_valuations.id, valuationId), eq(vehicle_valuations.vehicle_id, vehicleId)))
+        .returning()
+        .get();
+      if (!updated) return c.json({ detail: "Avalúo no encontrado" }, 404);
+      return c.json(valuationOut(updated));
+    },
+  );
 
   routes.post(
     "/:vehicle_id/odometer",

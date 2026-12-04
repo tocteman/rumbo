@@ -24,6 +24,7 @@ import {
   trip_positions,
   trips,
   users,
+  vehicle_valuations,
   vehicles,
   work_orders,
   type Base,
@@ -151,6 +152,7 @@ const TABLES: readonly (readonly [string, SQLiteTable])[] = [
   ["users", users],
   ["sessions", sessions],
   ["vehicles", vehicles],
+  ["vehicle_valuations", vehicle_valuations],
   ["maintenance_plans", maintenance_plans],
   ["maintenance_records", maintenance_records],
   ["odometer_readings", odometer_readings],
@@ -192,6 +194,7 @@ export async function seedDemo(db: Db, at: { today: string; now: Date }): Promis
   db.transaction((tx) => {
     const seeded = seedUsers(tx, passwordHash, now);
     const fleet = seedVehicles(tx, rng, today);
+    seedVehicleValuations(tx, today, now, fleet);
     const plans = seedMaintenancePlans(tx, rng, today, now, fleet);
     const records = seedMaintenanceRecords(tx, rng, today, now, plans, fleet);
     seedOdometerReadings(tx, rng, today, now, fleet);
@@ -329,6 +332,22 @@ function seedVehicles(tx: Tx, rng: Rng, today: string): Vehicle[] {
   (oldest[2] as (typeof fleet)[number]).status = "out_of_service";
 
   return fleet.map((vehicle) => tx.insert(vehicles).values(vehicle).returning().get());
+}
+
+function seedVehicleValuations(tx: Tx, today: string, now: Date, fleet: Vehicle[]): void {
+  for (const vehicle of fleet) {
+    const baseValue = Math.max(5000, 45000 - Math.max(0, 2026 - vehicle.year) * 1800);
+    tx.insert(vehicle_valuations).values({
+      vehicle_id: vehicle.id,
+      estimated_value_cents: toCents(String(baseValue)) as number,
+      valued_on: today,
+      odometer_km: vehicle.odometer_km,
+      confidence: "medium",
+      method: "adjusted_estimate",
+      notes: "Valor demo para pruebas",
+      created_at: now,
+    }).run();
+  }
 }
 
 /**

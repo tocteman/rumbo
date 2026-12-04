@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { api } from '../api/client'
-import type { Assignment, OdometerReading, TimelineItem, Vehicle } from '../api/types'
+import type { Assignment, OdometerReading, TimelineItem, Vehicle, VehicleValuation } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
 import { Button, Card, ErrorMessage, Input, Link, Muted } from '../components/ui'
@@ -22,10 +22,15 @@ export function VehicleSummaryTab() {
   })
   const current = assignments.data?.find((a) => a.ends_on === null)
   const year = overview.data?.year
+  const valuations = useQuery({
+    queryKey: ['vehicles', vehicle.id, 'valuations'],
+    queryFn: () => api<VehicleValuation[]>(`/vehicles/${vehicle.id}/valuations`),
+  })
+  const valuation = valuations.data?.[0]
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Figure icon="km" label="Odómetro" value={formatKm(vehicle.odometer_km)} />
         <Figure
           icon="viajes"
@@ -38,6 +43,12 @@ export function VehicleSummaryTab() {
           label="Costo por km"
           value={year?.cost_per_km_usd ? perKm.format(Number(year.cost_per_km_usd)) : '—'}
           note={year ? `${formatMoney(year.cost_usd)} en 12 meses` : undefined}
+        />
+        <Figure
+          icon="costo"
+          label="Valor de mercado"
+          value={valuation ? formatMoney(valuation.estimated_value_usd) : '—'}
+          note={valuation ? `Avalúo del ${formatDate(valuation.valued_on)} · Confianza ${confidenceLabels[valuation.confidence]}` : 'Sin avalúo registrado'}
         />
       </div>
 
@@ -78,6 +89,8 @@ export function VehicleSummaryTab() {
     </div>
   )
 }
+
+const confidenceLabels = { high: 'alta', medium: 'media', low: 'baja' } as const
 
 // El costo por km tiene tres decimales: $0,023.
 const perKm = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD', minimumFractionDigits: 3 })

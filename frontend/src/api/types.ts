@@ -11,6 +11,8 @@ export type User = {
 export type VehicleType = 'heavy_truck' | 'light_truck' | 'van' | 'pickup'
 export type VehicleStatus = 'active' | 'in_shop' | 'out_of_service' | 'retired'
 export type Base = 'Cuenca' | 'Guayaquil'
+export type ValuationMethod = 'market_comparison' | 'replacement_cost'
+export type ValuationConfidence = 'high' | 'medium' | 'low'
 
 export type Vehicle = {
   id: number
@@ -201,6 +203,20 @@ export type FleetIncident = {
   occurred_at: string
 }
 
+/** La foto de valor de mercado que acompaña a un vehículo. */
+export type VehicleValuation = {
+  id: number
+  valued_on: string
+  market_value_usd: string
+  odometer_km: number
+  status: VehicleStatus
+  method: ValuationMethod
+  confidence: ValuationConfidence
+  comparables_count: number
+  source: string
+  notes: string
+}
+
 export type FleetVehicle = {
   id: number
   plate: string
@@ -220,6 +236,7 @@ export type FleetVehicle = {
   trip: FleetTrip | null
   driver: { id: number; name: string; phone: string } | null
   incident: FleetIncident | null
+  valuation: VehicleValuation | null
 }
 
 export type TimelineItem =
@@ -238,6 +255,7 @@ export type TimelineItem =
 
 export type VehicleOverview = {
   vehicle: FleetVehicle
+  valuations: VehicleValuation[]
   services: ServiceView[]
   year: { km: number; since_km: number | null; since_at: string | null; cost_usd: string; cost_per_km_usd: string | null }
   timeline: TimelineItem[]

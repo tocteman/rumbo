@@ -5,7 +5,7 @@ import { useCanManageFleet } from '../auth/context'
 import { Count, Segmented } from '../components/Segmented'
 import { EmptyRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
 import { ErrorMessage, LinkButton, Loading, SearchInput } from '../components/ui'
-import { formatKm } from '../lib/format'
+import { formatKm, formatMoney } from '../lib/format'
 import { serviceDetail, STATE, tileNote, wearRatio } from '../lib/fleet'
 import { bases } from '../lib/labels'
 import { useFleet } from '../lib/queries'
@@ -19,6 +19,7 @@ const SORTS: Record<string, (a: FleetVehicle, b: FleetVehicle) => number> = {
   placa: (a, b) => a.plate.localeCompare(b.plate),
   vehiculo: (a, b) => `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`) || a.year - b.year,
   km: (a, b) => a.odometer_km - b.odometer_km,
+  valor: (a, b) => Number(a.valuation?.market_value_usd ?? 0) - Number(b.valuation?.market_value_usd ?? 0),
   conductor: (a, b) => (a.driver?.name ?? '~').localeCompare(b.driver?.name ?? '~'),
   sede: (a, b) => a.base.localeCompare(b.base),
   // Como la flota: detenidos, en taller, en ruta, operativos, de baja; dentro, lo más atrasado.
@@ -54,6 +55,9 @@ export function VehiclesPage() {
   if (fleet.error) return <ErrorMessage error={fleet.error} />
   const all = fleet.data?.vehicles ?? []
   const retired = all.filter((v) => v.state === 'retired').length
+  const working = all.filter((v) => v.state !== 'retired')
+  const valued = working.filter((v) => v.valuation !== null).length
+  const fleetValue = working.reduce((sum, vehicle) => sum + Number(vehicle.valuation?.market_value_usd ?? 0), 0)
   const counts = Object.fromEntries(STATE_FILTERS.map((s) => [s, all.filter((v) => v.state === s).length]))
   // «Todos» es la flota que trabaja; los dados de baja se ven solo con su filtro.
   const shown = all.filter(
@@ -70,7 +74,16 @@ export function VehiclesPage() {
         <div>
           {fleet.data && (
             <p className="text-sm text-kumo-subtle">
-              {all.length - retired} vehículos · {retired} {retired === 1 ? 'dado' : 'dados'} de baja
+              {working.length} vehículos · {retired} {retired === 1 ? 'dado' : 'dados'} de baja
+              {valued > 0 ? (
+                <>
+                  {' '}· {valued < working.length ? 'Valor de flota parcial' : 'Valor de flota'}{' '}
+                  <span className="font-medium text-kumo-strong">{formatMoney(fleetValue)}</span>
+                  {valued < working.length && ` · ${valued} de ${working.length} valorados`}
+                </>
+              ) : (
+                <> · Sin valoración de flota</>
+              )}
             </p>
           )}
           <PageTitle icon="flota">Vehículos</PageTitle>
@@ -172,6 +185,8 @@ function FleetCards({ vehicles }: { vehicles: FleetVehicle[] }) {
                   state={vehicle.state}
                   health={vehicle.worst_service?.status ?? 'ok'}
                   note={tileNote(vehicle)}
+                  value={vehicle.valuation ? formatMoney(vehicle.valuation.market_value_usd) : 'Sin valoración'}
+                  valueMuted={vehicle.valuation === null}
                 />
               ))}
             </div>
@@ -207,11 +222,12 @@ function FleetTable({
         {header('estado', 'Estado')}
         {header('servicio', 'Peor servicio')}
         {header('km', 'Odómetro', 'text-right')}
+        {header('valor', 'Valor', 'text-right')}
         {header('conductor', 'Conductor')}
         {header('sede', 'Sede')}
       </TableHead>
       <TableBody>
-        {vehicles.length === 0 && <EmptyRow colSpan={7}>Ningún vehículo coincide.</EmptyRow>}
+        {vehicles.length === 0 && <EmptyRow colSpan={8}>Ningún vehículo coincide.</EmptyRow>}
         {rows.map((vehicle) => (
           <Tr key={vehicle.id}>
             <Td>
@@ -241,6 +257,13 @@ function FleetTable({
               )}
             </Td>
             <Td className="text-right">{formatKm(vehicle.odometer_km)}</Td>
+            <Td className="text-right">
+              {vehicle.valuation ? (
+                formatMoney(vehicle.valuation.market_value_usd)
+              ) : (
+                <span className="text-kumo-subtle">—</span>
+              )}
+            </Td>
             <Td className="whitespace-normal">
               {vehicle.driver ? vehicle.driver.name : <span className="text-kumo-subtle">Sin conductor</span>}
             </Td>

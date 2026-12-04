@@ -6,6 +6,7 @@ import {
   real,
   sqliteTable,
   text,
+  uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { utcNow } from "../clock.ts";
 
@@ -22,6 +23,12 @@ export type VehicleType = (typeof VEHICLE_TYPES)[number];
 
 export const VEHICLE_STATUSES = ["active", "in_shop", "out_of_service", "retired"] as const;
 export type VehicleStatus = (typeof VEHICLE_STATUSES)[number];
+
+export const VALUATION_METHODS = ["market_comparison", "replacement_cost"] as const;
+export type ValuationMethod = (typeof VALUATION_METHODS)[number];
+
+export const VALUATION_CONFIDENCES = ["high", "medium", "low"] as const;
+export type ValuationConfidence = (typeof VALUATION_CONFIDENCES)[number];
 
 export const BASES = ["Cuenca", "Guayaquil"] as const;
 export type Base = (typeof BASES)[number];
@@ -115,6 +122,38 @@ export const vehicles = sqliteTable("vehicles", {
     .$defaultFn(() => "active"),
   created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
 });
+
+// El valor de mercado es una foto con fecha: el kilometraje y el estado se guardan
+// junto al monto para que la cifra se pueda explicar aunque el vehículo cambie.
+// La última valoración es la que muestran la flota y la ficha del vehículo.
+export const vehicle_valuations = sqliteTable(
+  "vehicle_valuations",
+  {
+    id: integer("id").primaryKey(),
+    vehicle_id: integer("vehicle_id")
+      .notNull()
+      .references(() => vehicles.id, { onDelete: "cascade" }),
+    valued_on: text("valued_on").notNull(),
+    market_value_cents: integer("market_value_cents").notNull(),
+    odometer_km: integer("odometer_km").notNull(),
+    status: text("status", { enum: VEHICLE_STATUSES }).notNull(),
+    method: text("method", { enum: VALUATION_METHODS }).notNull(),
+    confidence: text("confidence", { enum: VALUATION_CONFIDENCES }).notNull(),
+    comparables_count: integer("comparables_count").notNull().default(0),
+    source: text("source")
+      .notNull()
+      .default(""),
+    notes: text("notes")
+      .notNull()
+      .default(""),
+    created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
+  },
+  (t) => [
+    index("ix_vehicle_valuations_vehicle_id").on(t.vehicle_id),
+    index("ix_vehicle_valuations_valued_on").on(t.valued_on),
+    uniqueIndex("ux_vehicle_valuations_vehicle_day").on(t.vehicle_id, t.valued_on),
+  ],
+);
 
 export const maintenance_plans = sqliteTable(
   "maintenance_plans",

@@ -16,6 +16,7 @@ const TABLES = [
   "users",
   "sessions",
   "vehicles",
+  "vehicle_valuations",
   "maintenance_plans",
   "maintenance_records",
   "odometer_readings",
@@ -129,6 +130,25 @@ describe("the rules of the demo data", () => {
         db,
         `SELECT v.id, (SELECT count(*) FROM odometer_readings r WHERE r.vehicle_id = v.id AND r.source = 'initial') AS n
          FROM vehicles v WHERE n <> 1`,
+      ),
+    ).toEqual([]);
+  });
+
+  test("every vehicle has a market valuation with its km and state", async ({ db }) => {
+    await seedDemo(db, { today: TODAY, now: NOON });
+
+    expect(
+      rows(
+        db,
+        `SELECT v.plate FROM vehicles v
+         WHERE NOT EXISTS (SELECT 1 FROM vehicle_valuations vv WHERE vv.vehicle_id = v.id)`,
+      ),
+    ).toEqual([]);
+    expect(
+      rows(
+        db,
+        `SELECT v.plate FROM vehicle_valuations vv JOIN vehicles v ON v.id = vv.vehicle_id
+         WHERE vv.status <> v.status OR vv.odometer_km <> v.odometer_km`,
       ),
     ).toEqual([]);
   });

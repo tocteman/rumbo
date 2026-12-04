@@ -7,7 +7,7 @@ import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
 import { Button, Card, ErrorMessage, Input, Link, Muted } from '../components/ui'
 import { INCIDENT_KIND, INCIDENT_STATUS } from '../lib/fleet'
 import { formatDate, formatDateTime, formatKm, formatMoney } from '../lib/format'
-import { odometerSourceLabels } from '../lib/labels'
+import { odometerSourceLabels, valuationConfidenceLabels, valuationMethodLabels } from '../lib/labels'
 import { invalidateFleet, useVehicleOverview } from '../lib/queries'
 import { Icon, WearBar } from '../rumbo/components'
 import type { IconName } from '../rumbo/icons'
@@ -22,10 +22,11 @@ export function VehicleSummaryTab() {
   })
   const current = assignments.data?.find((a) => a.ends_on === null)
   const year = overview.data?.year
+  const valuation = overview.data?.vehicle.valuation
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Figure icon="km" label="Odómetro" value={formatKm(vehicle.odometer_km)} />
         <Figure
           icon="viajes"
@@ -38,6 +39,16 @@ export function VehicleSummaryTab() {
           label="Costo por km"
           value={year?.cost_per_km_usd ? perKm.format(Number(year.cost_per_km_usd)) : '—'}
           note={year ? `${formatMoney(year.cost_usd)} en 12 meses` : undefined}
+        />
+        <Figure
+          icon="valor"
+          label="Valor de mercado"
+          value={valuation ? formatMoney(valuation.market_value_usd) : '—'}
+          note={
+            valuation
+              ? `${formatDate(valuation.valued_on)} · Confianza ${valuationConfidenceLabels[valuation.confidence].toLowerCase()}`
+              : 'Sin valoración'
+          }
         />
       </div>
 
@@ -61,18 +72,35 @@ export function VehicleSummaryTab() {
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Card>
-          <DescriptionList>
-            <DescriptionItem label="Conductor actual">
-              {current ? (
-                <Link href={`/conductores/${current.driver_id}`}>{current.driver_name}</Link>
-              ) : (
-                <Muted>Sin asignar</Muted>
-              )}
-            </DescriptionItem>
-            <DescriptionItem label="Registrado en Rumbo">{formatDate(vehicle.created_at)}</DescriptionItem>
-          </DescriptionList>
-        </Card>
+        <div className="space-y-6">
+          <Card>
+            <DescriptionList>
+              <DescriptionItem label="Conductor actual">
+                {current ? (
+                  <Link href={`/conductores/${current.driver_id}`}>{current.driver_name}</Link>
+                ) : (
+                  <Muted>Sin asignar</Muted>
+                )}
+              </DescriptionItem>
+              <DescriptionItem label="Registrado en Rumbo">{formatDate(vehicle.created_at)}</DescriptionItem>
+            </DescriptionList>
+          </Card>
+          {valuation && (
+            <Card title="Cómo se valoró">
+              <DescriptionList>
+                <DescriptionItem label="Método">{valuationMethodLabels[valuation.method]}</DescriptionItem>
+                <DescriptionItem label="Confianza">{valuationConfidenceLabels[valuation.confidence]}</DescriptionItem>
+                <DescriptionItem label="Comparables">
+                  {valuation.comparables_count > 0
+                    ? `${valuation.comparables_count} ${valuation.comparables_count === 1 ? 'anuncio' : 'anuncios'}`
+                    : 'Sin comparables directos'}
+                </DescriptionItem>
+                <DescriptionItem label="Fuente">{valuation.source}</DescriptionItem>
+              </DescriptionList>
+              <p className="mt-3 text-xs leading-5 text-kumo-subtle">{valuation.notes}</p>
+            </Card>
+          )}
+        </div>
         <OdometerPanel vehicle={vehicle} />
       </div>
     </div>

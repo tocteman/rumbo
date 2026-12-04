@@ -66,6 +66,7 @@ function vehicle(fields: Partial<FleetVehicle>): FleetVehicle {
     trip: null,
     driver: null,
     incident: null,
+    valuation: null,
     ...fields,
   }
 }

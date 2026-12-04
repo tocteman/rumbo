@@ -28,7 +28,7 @@ export function WeeklyReportPage() {
   const [base, setBase] = useState('')
   const [vehicleType, setVehicleType] = useState('')
   const report = useQuery({
-    queryKey: ['weekly-report', weekEnding, base, vehicleType],
+    queryKey: ['weekly-report', weekEnding, currentWeek, base, vehicleType],
     queryFn: () => api<WeeklyReport>('/weekly-report', { params: { week_ending: currentWeek ? undefined : weekEnding, current_week: currentWeek, base, vehicle_type: vehicleType } }),
     enabled: false,
   })
@@ -64,8 +64,8 @@ export function WeeklyReportPage() {
 
 function ReportContent({ report }: { report: WeeklyReport }) {
   return <>
-    <Card title={`Semana del ${formatDate(report.period.from)} al ${formatDate(report.period.to)}`}>
-      <p className="mb-4 text-lg leading-relaxed">{report.narrative}</p>
+    <Card title={`Resumen ejecutivo · ${formatDate(report.period.from)} al ${formatDate(report.period.to)}`}>
+      <p className="mb-4 whitespace-pre-line text-lg leading-relaxed">{cleanNarrative(report.narrative)}</p>
       <p className="text-sm text-kumo-subtle">Narrativa: {report.narrative_source === 'ia' ? 'generada por IA' : 'resumen automático'}</p>
     </Card>
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -79,6 +79,18 @@ function escapeHtml(value: unknown): string {
   return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char)
 }
 
+function cleanNarrative(value: string): string {
+  return value
+    .replace(/\|/g, ' · ')
+    .replace(/-{3,}/g, '')
+    .replace(/#{1,6}\s*/g, '')
+    .replace(/\*\*/g, '')
+    .replace(/\s+(?=\d+\.\s)/g, '\n')
+    .replace(/\s+(?=(Resultado general|Indicadores clave|Puntos de atención gerencial|Recomendación)\b)/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim()
+}
+
 function downloadExcel(report: WeeklyReport) {
   const rows = metricLabels.map(({ key, label }) => `<tr><td>${escapeHtml(label)}</td><td>${report.metrics[key]}</td><td>${report.previous[key]}</td></tr>`).join('')
   const html = `<table><tr><th>Indicador</th><th>Semana ${escapeHtml(report.period.from)} a ${escapeHtml(report.period.to)}</th><th>Semana anterior</th></tr>${rows}</table>`
@@ -86,14 +98,28 @@ function downloadExcel(report: WeeklyReport) {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
   link.download = `reporte-semanal-${report.period.to}.xls`
+  link.style.display = 'none'
+  document.body.appendChild(link)
   link.click()
-  URL.revokeObjectURL(link.href)
+  setTimeout(() => {
+    URL.revokeObjectURL(link.href)
+    link.remove()
+  }, 1000)
 }
 
 function printReport(report: WeeklyReport) {
   const rows = metricLabels.map(({ key, label, format }) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(format ? format(report.metrics[key]) : report.metrics[key])}</td><td>${escapeHtml(format ? format(report.previous[key]) : report.previous[key])}</td></tr>`).join('')
-  const popup = window.open('', '_blank', 'noopener,noreferrer')
-  if (!popup) return
-  popup.document.write(`<html><head><title>Reporte semanal</title><style>body{font:14px Arial;color:#222;margin:40px}h1{font-size:24px}table{border-collapse:collapse;width:100%;margin-top:20px}td,th{border:1px solid #ccc;padding:8px;text-align:left}th{background:#eee}.narrative{font-size:16px;line-height:1.5}</style></head><body><h1>Reporte semanal</h1><p>Semana del ${escapeHtml(formatDate(report.period.from))} al ${escapeHtml(formatDate(report.period.to))}</p><p class="narrative">${escapeHtml(report.narrative)}</p><table><tr><th>Indicador</th><th>Semana actual</th><th>Semana anterior</th></tr>${rows}</table><script>window.onload=()=>window.print()</script></body></html>`)
-  popup.document.close()
+  const narrative = escapeHtml(cleanNarrative(report.narrative)).replace(/\n/g, '<br>')
+  const html = `<html><head><title>Reporte semanal</title><style>body{font:14px Arial;color:#222;margin:40px}h1{font-size:24px}table{border-collapse:collapse;width:100%;margin-top:20px}td,th{border:1px solid #ccc;padding:8px;text-align:left}th{background:#eee}.narrative{font-size:16px;line-height:1.5}</style></head><body><h1>Reporte semanal</h1><p>Semana del ${escapeHtml(formatDate(report.period.from))} al ${escapeHtml(formatDate(report.period.to))}</p><p class="narrative">${narrative}</p><table><tr><th>Indicador</th><th>Semana actual</th><th>Semana anterior</th></tr>${rows}</table><script>window.onload=()=>window.print()</script></body></html>`
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }))
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  link.style.display = 'none'
+  document.body.appendChild(link)
+  link.click()
+  setTimeout(() => {
+    URL.revokeObjectURL(link.href)
+    link.remove()
+  }, 1000)
 }

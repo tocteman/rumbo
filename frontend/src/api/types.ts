@@ -286,6 +286,29 @@ export type IncidentDetail = Incident & {
 export type Priority = 'low' | 'medium' | 'high'
 export type WorkOrderStatus = 'open' | 'in_progress' | 'completed' | 'cancelled'
 
+export type DocumentType =
+  | 'work_order'
+  | 'invoice'
+  | 'quote'
+  | 'delivery_act'
+  | 'service_sheet'
+  | 'statement'
+  | 'receipt'
+  | 'email'
+  | 'letter'
+  | 'registration'
+  | 'other'
+
+export type WorkOrderLine = {
+  id: number
+  position: number
+  kind: 'part' | 'labor' | 'other'
+  description: string
+  quantity: number
+  unit_price_usd: string
+  total_usd: string
+}
+
 export type WorkOrder = {
   id: number
   number: number
@@ -298,6 +321,16 @@ export type WorkOrder = {
   status: WorkOrderStatus
   assignee_id: number | null
   assignee_name: string | null
+  supplier_id: number | null
+  supplier_name: string | null
+  document_type: DocumentType | null
+  document_number: string | null
+  document_date: string | null
+  document_subtotal_usd: string | null
+  document_tax_usd: string | null
+  document_total_usd: string | null
+  observations: string
+  lines: WorkOrderLine[]
   labor_usd: string
   parts_usd: string
   total_usd: string
@@ -305,6 +338,89 @@ export type WorkOrder = {
   started_at: string | null
   completed_at: string | null
   cancelled_at: string | null
+}
+
+export type Supplier = {
+  id: number
+  name: string
+  ruc: string | null
+  address: string
+  phone: string
+  active: boolean
+  created_at: string
+}
+
+export type OcrLine = {
+  description: string
+  quantity: number
+  unit_price_usd: string | null
+  total_usd: string | null
+  kind: 'part' | 'labor' | 'other'
+}
+
+export type OcrWarning = {
+  code: string
+  message: string
+  field: string | null
+  level: 'blocking' | 'warning'
+}
+
+export type OcrData = {
+  document_type: DocumentType
+  has_order_data: boolean
+  supplier: { name: string | null; ruc: string | null; address: string | null; phone: string | null }
+  client: { name: string | null; ruc: string | null }
+  document_number: string | null
+  document_date: string | null
+  document_dates: string[]
+  plates: string[]
+  vehicle_text: string | null
+  odometer_km: number | null
+  odometer_readings: number[]
+  description: string | null
+  lines: OcrLine[]
+  labor_usd: string | null
+  parts_usd: string | null
+  subtotal_usd: string | null
+  tax_usd: string | null
+  total_usd: string | null
+  observations: string | null
+  confidence: Record<string, number>
+  warnings: string[]
+}
+
+export type OcrExtraction = {
+  id: number
+  attachment: {
+    id: number
+    filename: string
+    content_type: string
+    size_bytes: number
+    work_order_id: number | null
+  }
+  work_order_id: number | null
+  status: 'pending' | 'confirmed' | 'failed'
+  document_type: DocumentType
+  model: string
+  data: OcrData
+  confidence: Record<string, number>
+  warnings: OcrWarning[]
+  can_confirm: boolean
+  cost_usd: string
+  duration_ms: number
+  created_at: string
+  confirmed_at: string | null
+}
+
+export type OcrExtractionSummary = {
+  id: number
+  status: 'pending' | 'confirmed' | 'failed'
+  document_type: DocumentType
+  created_at: string
+  attachment_id: number
+  work_order_id: number | null
+  filename: string
+  content_type: string
 }
 
 export type Mechanic = { id: number; name: string }

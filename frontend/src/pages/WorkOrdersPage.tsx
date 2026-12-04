@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api, upload } from '../api/client'
-import type { Attachment, Page, WorkOrder, WorkOrderStatus } from '../api/types'
+import type { Attachment, OcrExtraction, OcrExtractionSummary, Page, WorkOrder, WorkOrderStatus } from '../api/types'
 import { useAuth, useCanManageFleet } from '../auth/context'
 import { FilePicker } from '../components/FilePicker'
 import { PageHeader } from '../components/PageHeader'
@@ -22,10 +22,18 @@ export function WorkOrdersPage() {
   const [sort, setSort] = useState('')
   const navigate = useNavigate()
 
-  // Sube el papel primero y abre «Nueva orden» con él al lado, para llenarla viéndolo.
-  const fromFile = useMutation({
-    mutationFn: (file: File) => upload<Attachment>('/attachments', file),
-    onSuccess: (file) => navigate(`/ordenes/nueva?adjunto=${file.id}`),
+  // Sube el papel y lo manda a leer. La orden todavía no existe: primero se revisa.
+  const scan = useMutation({
+    mutationFn: async (file: File) => {
+      const attachment = await upload<Attachment>('/attachments', file)
+      return api<OcrExtraction>(`/ocr/attachments/${attachment.id}/analyze`, { method: 'POST' })
+    },
+    onSuccess: (extraction) => navigate(`/ordenes/revisar/${extraction.id}`),
+  })
+  const pending = useQuery({
+    queryKey: ['ocr', 'pending'],
+    queryFn: () => api<{ items: OcrExtractionSummary[] }>('/ocr/extractions', { params: { status: 'pending' } }),
+    enabled: canManage,
   })
 
   const orders = useQuery({
@@ -45,8 +53,12 @@ export function WorkOrdersPage() {
         actions={
           canManage && (
             <>
-              <FilePicker onPick={(file) => fromFile.mutate(file)} loading={fromFile.isPending}>
-                Nueva orden desde un archivo
+              <FilePicker
+                onPick={(file) => scan.mutate(file)}
+                loading={scan.isPending}
+                loadingText="Leyendo el documento…"
+              >
+                Escanear orden
               </FilePicker>
               <LinkButton href="/ordenes/nueva" variant="primary">
                 Nueva orden
@@ -55,6 +67,21 @@ export function WorkOrdersPage() {
           )
         }
       />
+      {pending.data && pending.data.items.length > 0 && (
+        <div className="mb-4 rounded-lg border border-kumo-line p-3">
+          <p className="mb-2 text-sm font-medium">Revisiones pendientes</p>
+          <ul className="divide-y divide-kumo-hairline">
+            {pending.data.items.map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="truncate">{item.filename}</span>
+                <LinkButton href={`/ordenes/revisar/${item.id}`} size="sm">
+                  Revisar
+                </LinkButton>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="mb-4">
         <Select
           aria-label="Estado"
@@ -67,7 +94,7 @@ export function WorkOrdersPage() {
           options={statusOptions}
         />
       </div>
-      <ErrorMessage error={fromFile.error ?? orders.error} />
+      <ErrorMessage error={scan.error ?? pending.error ?? orders.error} />
       <WorkOrderTable
         orders={orders.data?.items}
         sort={sort}

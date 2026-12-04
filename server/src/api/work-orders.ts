@@ -61,7 +61,7 @@ export function workOrderRoutes(): Hono<AppEnv> {
       .limit(query.page_size)
       .offset((query.page - 1) * query.page_size)
       .all();
-    return c.json({ items: rows.map(orderOut), total, page: query.page, page_size: query.page_size });
+    return c.json({ items: rows.map((row) => orderOut(row)), total, page: query.page, page_size: query.page_size });
   });
 
   routes.post("/", requireSession, requireRole(...FLEET_MANAGERS), validate({ json: workOrderCreate }), (c) => {

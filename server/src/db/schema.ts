@@ -7,6 +7,7 @@ import {
   real,
   sqliteTable,
   text,
+  uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { utcNow } from "../clock.ts";
 
@@ -41,6 +42,31 @@ export type Priority = (typeof PRIORITIES)[number];
 
 export const WORK_ORDER_STATUSES = ["open", "in_progress", "completed", "cancelled"] as const;
 export type WorkOrderStatus = (typeof WORK_ORDER_STATUSES)[number];
+
+// Cómo va la lectura de un documento: pendiente de revisar, confirmada o fallida.
+export const OCR_STATUSES = ["pending", "confirmed", "failed"] as const;
+export type OcrStatus = (typeof OCR_STATUSES)[number];
+
+// Las líneas de una orden leída de un documento: repuesto, mano de obra u otro.
+export const WORK_ORDER_LINE_KINDS = ["part", "labor", "other"] as const;
+export type WorkOrderLineKind = (typeof WORK_ORDER_LINE_KINDS)[number];
+
+// Los tipos de documento que el OCR puede reconocer. El tipo no decide si se crea
+// la orden: eso lo decide que tenga datos de orden y que el usuario confirme.
+export const DOCUMENT_TYPES = [
+  "work_order",
+  "invoice",
+  "quote",
+  "delivery_act",
+  "service_sheet",
+  "statement",
+  "receipt",
+  "email",
+  "letter",
+  "registration",
+  "other",
+] as const;
+export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
 export const EVENT_KINDS = ["departed", "passed", "incident", "incident_cleared", "arrived"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
@@ -210,6 +236,28 @@ export const assignments = sqliteTable(
   ],
 );
 
+// Los talleres y proveedores que emiten documentos. El RUC es opcional: los talleres
+// internos no lo tienen. El nombre es único para poder buscarlos sin ambigüedad.
+export const suppliers = sqliteTable(
+  "suppliers",
+  {
+    id: integer("id").primaryKey(),
+    name: text("name").notNull().unique(),
+    ruc: text("ruc").unique(),
+    address: text("address")
+      .notNull()
+      .$defaultFn(() => ""),
+    phone: text("phone")
+      .notNull()
+      .$defaultFn(() => ""),
+    active: integer("active", { mode: "boolean" })
+      .notNull()
+      .$defaultFn(() => true),
+    created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
+  },
+  (t) => [index("ix_suppliers_name").on(t.name)],
+);
+
 export const work_orders = sqliteTable(
   "work_orders",
   {
@@ -220,6 +268,15 @@ export const work_orders = sqliteTable(
       .references(() => vehicles.id),
     plan_id: integer("plan_id").references(() => maintenance_plans.id, { onDelete: "set null" }),
     description: text("description").notNull(),
+    // Los datos del documento que originó la orden. Nulos en una orden manual.
+    supplier_id: integer("supplier_id").references(() => suppliers.id),
+    document_type: text("document_type", { enum: DOCUMENT_TYPES }),
+    document_number: text("document_number"),
+    document_date: text("document_date"),
+    document_subtotal_cents: integer("document_subtotal_cents"),
+    document_tax_cents: integer("document_tax_cents"),
+    document_total_cents: integer("document_total_cents"),
+    observations: text("observations").notNull().default(""),
     priority: text("priority", { enum: PRIORITIES })
       .notNull()
       .$defaultFn(() => "medium"),
@@ -241,7 +298,29 @@ export const work_orders = sqliteTable(
   (t) => [
     index("ix_work_orders_assignee_id").on(t.assignee_id),
     index("ix_work_orders_vehicle_id").on(t.vehicle_id),
+    // El número de documento es único por proveedor. Varios NULL no chocan.
+    uniqueIndex("ux_work_orders_supplier_document").on(t.supplier_id, t.document_number),
   ],
+);
+
+// El detalle que trae el papel: cantidades, precios unitarios y valores por línea.
+export const work_order_lines = sqliteTable(
+  "work_order_lines",
+  {
+    id: integer("id").primaryKey(),
+    work_order_id: integer("work_order_id")
+      .notNull()
+      .references(() => work_orders.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().$defaultFn(() => 0),
+    kind: text("kind", { enum: WORK_ORDER_LINE_KINDS })
+      .notNull()
+      .$defaultFn(() => "part"),
+    description: text("description").notNull(),
+    quantity: real("quantity").notNull().$defaultFn(() => 1),
+    unit_price_cents: integer("unit_price_cents").notNull().$defaultFn(() => 0),
+    total_cents: integer("total_cents").notNull().$defaultFn(() => 0),
+  },
+  (t) => [index("ix_work_order_lines_work_order_id").on(t.work_order_id)],
 );
 
 export const trips = sqliteTable(
@@ -349,5 +428,42 @@ export const attachments = sqliteTable(
   (t) => [
     index("ix_attachments_work_order_id").on(t.work_order_id),
     index("ix_attachments_uploaded_by").on(t.uploaded_by),
+  ],
+);
+
+// La lectura de un documento con IA. Guarda el JSON crudo y las confianzas para
+// auditar por qué se creó una orden; la orden confirmada apunta a esta fila.
+export const ocr_extractions = sqliteTable(
+  "ocr_extractions",
+  {
+    id: integer("id").primaryKey(),
+    attachment_id: integer("attachment_id")
+      .notNull()
+      .references(() => attachments.id, { onDelete: "cascade" }),
+    work_order_id: integer("work_order_id").references(() => work_orders.id, { onDelete: "set null" }),
+    status: text("status", { enum: OCR_STATUSES })
+      .notNull()
+      .$defaultFn(() => "pending"),
+    document_type: text("document_type", { enum: DOCUMENT_TYPES }).notNull(),
+    model: text("model").notNull(),
+    raw_json: text("raw_json").notNull(),
+    confidence_json: text("confidence_json")
+      .notNull()
+      .$defaultFn(() => "{}"),
+    warnings_json: text("warnings_json")
+      .notNull()
+      .$defaultFn(() => "[]"),
+    cost_micros: integer("cost_micros").notNull().$defaultFn(() => 0),
+    duration_ms: integer("duration_ms").notNull().$defaultFn(() => 0),
+    created_by_id: integer("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
+    confirmed_at: utcDateTime("confirmed_at"),
+  },
+  (t) => [
+    index("ix_ocr_extractions_attachment_id").on(t.attachment_id),
+    index("ix_ocr_extractions_status").on(t.status),
+    index("ix_ocr_extractions_work_order_id").on(t.work_order_id),
   ],
 );

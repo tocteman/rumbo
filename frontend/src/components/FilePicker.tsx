@@ -7,11 +7,13 @@ export function FilePicker({
   onPick,
   children,
   loading = false,
+  loadingText,
   size,
 }: {
   onPick: (file: File) => void
   children: string
   loading?: boolean
+  loadingText?: string
   size?: 'sm' | 'base'
 }) {
   const input = useRef<HTMLInputElement>(null)
@@ -30,7 +32,7 @@ export function FilePicker({
         }}
       />
       <Button type="button" size={size} loading={loading} disabled={loading} onClick={() => input.current?.click()}>
-        {loading ? 'Subiendo…' : children}
+        {loading ? (loadingText ?? 'Subiendo…') : children}
       </Button>
     </>
   )

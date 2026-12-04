@@ -20,6 +20,7 @@ import {
   maintenance_records,
   odometer_readings,
   sessions,
+  suppliers,
   trip_events,
   trip_positions,
   trips,
@@ -77,6 +78,76 @@ const SHOPS: Readonly<Record<MaintenanceKind, readonly string[]>> = {
   alignment: ["Llantas Totoracocha", "Tecnillanta Guayaquil", "Alineación Rápida Austro"],
   general: ["Taller interno", "Concesionario de la marca"],
 };
+
+// Los talleres que emiten documentos. Los datos salen de los documentos del curso de
+// OCR; los talleres internos no tienen RUC.
+const SUPPLIERS: readonly {
+  name: string;
+  ruc: string | null;
+  address: string;
+  phone: string;
+}[] = [
+  {
+    name: "Lubricadora La Merced",
+    ruc: "0194123388001",
+    address: "Av. Huayna Cápac 4-58 y Pío Bravo, Cuenca",
+    phone: "07 284 1936",
+  },
+  {
+    name: "Lubricadora Ricaurte",
+    ruc: "0194551207001",
+    address: "Panamericana Norte km 4 1/2, Ricaurte, Cuenca",
+    phone: "07 209 3341",
+  },
+  {
+    name: "Frenos y Embragues del Sur",
+    ruc: "0195389047001",
+    address: "Av. de las Américas 12-40, sector Feria Libre, Cuenca",
+    phone: "07 409 2275",
+  },
+  {
+    name: "Llantas Totoracocha",
+    ruc: "0196712151001",
+    address: "Av. Max Uhle 3-15 y Pumapungo, Cuenca",
+    phone: "07 286 5510",
+  },
+  {
+    name: "Tecnillanta Guayaquil",
+    ruc: "0997814029001",
+    address: "Av. Carlos Julio Arosemena km 2,5, Guayaquil",
+    phone: "04 220 7718",
+  },
+  {
+    name: "Automotores del Austro",
+    ruc: "0191904486001",
+    address: "Av. España 17-120 y Turuhuayco, Cuenca",
+    phone: "07 280 0400",
+  },
+  {
+    name: "Automotores del Pacífico",
+    ruc: "0999253814001",
+    address: "Av. Juan Tanca Marengo km 3,5, Guayaquil",
+    phone: "04 268 9000",
+  },
+  {
+    name: "Alineación Rápida Austro",
+    ruc: "0196028773001",
+    address: "",
+    phone: "",
+  },
+  {
+    name: "Concesionario de la marca",
+    ruc: null,
+    address: "",
+    phone: "",
+  },
+  {
+    name: "Taller interno",
+    ruc: null,
+    address: "",
+    phone: "",
+  },
+];
 
 // Costo en USD por tipo de mantenimiento (mínimo, máximo) para un camión liviano.
 const COSTS: Readonly<Record<MaintenanceKind, readonly [number, number]>> = {
@@ -156,6 +227,7 @@ const TABLES: readonly (readonly [string, SQLiteTable])[] = [
   ["odometer_readings", odometer_readings],
   ["drivers", drivers],
   ["assignments", assignments],
+  ["suppliers", suppliers],
   ["work_orders", work_orders],
   ["trips", trips],
   ["trip_positions", trip_positions],
@@ -197,6 +269,7 @@ export async function seedDemo(db: Db, at: { today: string; now: Date }): Promis
     seedOdometerReadings(tx, rng, today, now, fleet);
     const roster = seedDrivers(tx, rng, today);
     const history = seedAssignments(tx, rng, today, now, fleet, roster);
+    seedSuppliers(tx);
     const mechanics = seeded.filter((u) => u.role === "mechanic");
     seedWorkOrders(tx, rng, today, now, fleet, records, mechanics);
     seedTrips(tx, rng, today, now, fleet, history);
@@ -469,6 +542,11 @@ function makeCedula(rng: Rng, base: Base, taken: Set<string>): string {
       return cedula;
     }
   }
+}
+
+/** Los talleres de los documentos del curso de OCR y los talleres internos. */
+function seedSuppliers(tx: Tx): void {
+  tx.insert(suppliers).values(SUPPLIERS.map((supplier) => ({ ...supplier }))).run();
 }
 
 /** 40 conductores: 13 con licencia tipo E (pesados) y el resto tipo C. */

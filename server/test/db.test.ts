@@ -40,13 +40,16 @@ describe("migrateDb", () => {
       "drivers",
       "maintenance_plans",
       "maintenance_records",
+      "ocr_extractions",
       "odometer_readings",
       "sessions",
+      "suppliers",
       "trip_events",
       "trip_positions",
       "trips",
       "users",
       "vehicles",
+      "work_order_lines",
       "work_orders",
     ]);
   });

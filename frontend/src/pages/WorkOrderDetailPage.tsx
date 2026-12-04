@@ -11,7 +11,8 @@ import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
 import { PageHeader } from '../components/PageHeader'
 import { PriorityLabel, WorkOrderStatusBadge } from '../components/WorkOrderBadges'
 import { Button, Card, ErrorMessage, Input, Link, Loading, Muted, Select } from '../components/ui'
-import { formatDateTime, formatMoney } from '../lib/format'
+import { formatDate, formatDateTime, formatMoney } from '../lib/format'
+import { documentTypeLabels, workOrderLineKindLabels } from '../lib/labels'
 
 export function WorkOrderDetailPage() {
   const orderId = Number(useParams().id)
@@ -100,6 +101,50 @@ export function WorkOrderDetailPage() {
           </DescriptionItem>
         </DescriptionList>
       </Card>
+      {(o.supplier_id || o.document_number || o.lines.length > 0) && (
+        <Card title="Documento">
+          <DescriptionList columns={3}>
+            <DescriptionItem label="Proveedor">{o.supplier_name ?? <Muted>—</Muted>}</DescriptionItem>
+            <DescriptionItem label="Tipo">
+              {o.document_type ? documentTypeLabels[o.document_type] : <Muted>—</Muted>}
+            </DescriptionItem>
+            <DescriptionItem label="Número">{o.document_number ?? <Muted>—</Muted>}</DescriptionItem>
+            <DescriptionItem label="Fecha">
+              {o.document_date ? formatDate(o.document_date) : <Muted>—</Muted>}
+            </DescriptionItem>
+            <DescriptionItem label="Total del documento">
+              {o.document_total_usd ? formatMoney(o.document_total_usd) : <Muted>—</Muted>}
+            </DescriptionItem>
+          </DescriptionList>
+          {o.observations && <p className="mt-3 text-sm text-kumo-subtle">{o.observations}</p>}
+          {o.lines.length > 0 && (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b border-kumo-line text-left text-kumo-subtle">
+                  <tr>
+                    <th className="py-2 pr-3 font-medium">Tipo</th>
+                    <th className="py-2 pr-3 font-medium">Detalle</th>
+                    <th className="py-2 pr-3 text-right font-medium">Cant.</th>
+                    <th className="py-2 pr-3 text-right font-medium">Unitario</th>
+                    <th className="py-2 text-right font-medium">Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-kumo-hairline">
+                  {o.lines.map((line) => (
+                    <tr key={line.id}>
+                      <td className="py-2 pr-3 text-kumo-subtle">{workOrderLineKindLabels[line.kind]}</td>
+                      <td className="py-2 pr-3">{line.description}</td>
+                      <td className="py-2 pr-3 text-right">{line.quantity}</td>
+                      <td className="py-2 pr-3 text-right">{formatMoney(line.unit_price_usd)}</td>
+                      <td className="py-2 text-right">{formatMoney(line.total_usd)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
       {!closed && <CostsForm order={o} />}
       <AttachmentsCard orderId={o.id} />
       {canManage && !closed && <ReassignForm order={o} />}

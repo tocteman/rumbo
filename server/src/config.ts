@@ -24,6 +24,12 @@ export type Config = {
   deviceKey: string;
   apiPort: number;
   passwordCost: PasswordCost;
+  // El gateway compatible con OpenAI que lee documentos y redacta el reporte.
+  // Sin URL o sin llave, las funciones de IA quedan apagadas.
+  llmBaseUrl: string | null;
+  llmApiKey: string | null;
+  llmModel: string;
+  llmTimeoutMs: number;
 };
 
 // Los mismos textos que aceptaba pydantic para un booleano de entorno.
@@ -56,6 +62,10 @@ const envSchema = z.object({
   RUMBO_FRONTEND_DIST: envText.default("frontend/dist"),
   RUMBO_DEVICE_KEY: envText.default("rumbo-dev-gps"),
   RUMBO_API_PORT: envInteger(1, 65535).default(8000),
+  RUMBO_LLM_BASE_URL: z.url("debe ser una URL").optional(),
+  RUMBO_LLM_API_KEY: envText.optional(),
+  RUMBO_LLM_MODEL: envText.default("claude-haiku-5-5"),
+  RUMBO_LLM_TIMEOUT_MS: envInteger(1000, 120000).default(60000),
 });
 
 export class ConfigError extends Error {}
@@ -77,6 +87,10 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     deviceKey: vars.RUMBO_DEVICE_KEY,
     apiPort: vars.RUMBO_API_PORT,
     passwordCost: PRODUCTION_PASSWORD_COST,
+    llmBaseUrl: vars.RUMBO_LLM_BASE_URL ?? null,
+    llmApiKey: vars.RUMBO_LLM_API_KEY ?? null,
+    llmModel: vars.RUMBO_LLM_MODEL,
+    llmTimeoutMs: vars.RUMBO_LLM_TIMEOUT_MS,
   };
 }
 

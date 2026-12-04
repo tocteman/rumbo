@@ -20,6 +20,7 @@ import { VehicleMaintenanceTab } from './pages/VehicleMaintenanceTab'
 import { VehicleSummaryTab } from './pages/VehicleSummaryTab'
 import { VehicleTripsTab } from './pages/VehicleTripsTab'
 import { VehicleWorkOrdersTab } from './pages/VehicleWorkOrdersTab'
+import { OrderReviewPage } from './pages/OrderReviewPage'
 import { WorkOrderDetailPage } from './pages/WorkOrderDetailPage'
 import { WorkOrderFormPage } from './pages/WorkOrderFormPage'
 import { WorkOrdersPage } from './pages/WorkOrdersPage'
@@ -64,6 +65,7 @@ function AppRoutes() {
         <Route path="mantenimiento" element={<MaintenancePage />} />
         <Route path="ordenes" element={<WorkOrdersPage />} />
         <Route path="ordenes/nueva" element={<WorkOrderFormPage />} />
+        <Route path="ordenes/revisar/:id" element={<OrderReviewPage />} />
         <Route path="ordenes/:id" element={<WorkOrderDetailPage />} />
         <Route path="incidentes" element={<IncidentsPage />} />
         <Route path="en-vivo" element={<LivePage />} />

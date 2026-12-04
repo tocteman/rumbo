@@ -10,7 +10,17 @@ import { and, count, eq, max, ne } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { localToday, utcNow } from "../clock.ts";
 import type { Db, Tx } from "../db/index.ts";
-import { maintenance_plans, users, vehicles, work_orders, type Priority, type Role, type WorkOrderStatus } from "../db/schema.ts";
+import {
+  maintenance_plans,
+  suppliers,
+  users,
+  vehicles,
+  work_order_lines,
+  work_orders,
+  type Priority,
+  type Role,
+  type WorkOrderStatus,
+} from "../db/schema.ts";
 import { fail } from "../errors.ts";
 import { fromCents } from "../money.ts";
 import { getPlanOr404, registerRecord } from "./maintenance.ts";
@@ -79,6 +89,15 @@ export type OrderFields = {
   // Los costos se pueden cargar al crear, por ejemplo desde la orden de un taller.
   labor_cents?: number;
   parts_cents?: number;
+  // Los datos del documento, cuando la orden salió de una lectura OCR.
+  supplier_id?: number | null;
+  document_type?: (typeof work_orders.$inferInsert)["document_type"];
+  document_number?: string | null;
+  document_date?: string | null;
+  document_subtotal_cents?: number | null;
+  document_tax_cents?: number | null;
+  document_total_cents?: number | null;
+  observations?: string;
 };
 
 /** Abre una orden: el vehículo no puede estar dado de baja, el mecánico y el plan se comprueban. */
@@ -178,13 +197,24 @@ function otherInProgress(tx: Tx, order: WorkOrder): boolean {
 /** La orden con la placa del vehículo y el nombre del mecánico, en una consulta. */
 export function selectOrders(db: Db | Tx) {
   return db
-    .select({ order: work_orders, plate: vehicles.plate, assignee_name: users.name })
+    .select({
+      order: work_orders,
+      plate: vehicles.plate,
+      assignee_name: users.name,
+      supplier_name: suppliers.name,
+    })
     .from(work_orders)
     .innerJoin(vehicles, eq(vehicles.id, work_orders.vehicle_id))
-    .leftJoin(users, eq(users.id, work_orders.assignee_id));
+    .leftJoin(users, eq(users.id, work_orders.assignee_id))
+    .leftJoin(suppliers, eq(suppliers.id, work_orders.supplier_id));
 }
 
-export type OrderRow = { order: WorkOrder; plate: string; assignee_name: string | null };
+export type OrderRow = {
+  order: WorkOrder;
+  plate: string;
+  assignee_name: string | null;
+  supplier_name: string | null;
+};
 
 /**
  * La orden, o 404. Un mecánico solo ve las que tiene asignadas: las demás también
@@ -198,14 +228,45 @@ export function getOrderOr404(db: Db | Tx, orderId: number, user: { id: number; 
   return order;
 }
 
+export type OrderLineOut = {
+  id: number;
+  position: number;
+  kind: string;
+  description: string;
+  quantity: number;
+  unit_price_usd: string;
+  total_usd: string;
+};
+
+export function orderLines(db: Db | Tx, orderId: number): OrderLineOut[] {
+  return db
+    .select()
+    .from(work_order_lines)
+    .where(eq(work_order_lines.work_order_id, orderId))
+    .orderBy(work_order_lines.position, work_order_lines.id)
+    .all()
+    .map((line) => ({
+      id: line.id,
+      position: line.position,
+      kind: line.kind,
+      description: line.description,
+      quantity: line.quantity,
+      unit_price_usd: fromCents(line.unit_price_cents),
+      total_usd: fromCents(line.total_cents),
+    }));
+}
+
 /** La orden como la devuelve la API, leída de nuevo con su placa y su mecánico. */
 export function loadOrderOut(db: Db | Tx, orderId: number) {
   const row = selectOrders(db).where(eq(work_orders.id, orderId)).get();
   if (!row) fail(404, "Orden de trabajo no encontrada");
-  return orderOut(row);
+  return orderOut(row, orderLines(db, orderId));
 }
 
-export function orderOut({ order, plate, assignee_name: assigneeName }: OrderRow) {
+export function orderOut(
+  { order, plate, assignee_name: assigneeName, supplier_name: supplierName }: OrderRow,
+  lines: OrderLineOut[] = [],
+) {
   return {
     id: order.id,
     number: order.number,
@@ -218,6 +279,17 @@ export function orderOut({ order, plate, assignee_name: assigneeName }: OrderRow
     status: order.status,
     assignee_id: order.assignee_id,
     assignee_name: assigneeName,
+    supplier_id: order.supplier_id,
+    supplier_name: supplierName,
+    document_type: order.document_type,
+    document_number: order.document_number,
+    document_date: order.document_date,
+    document_subtotal_usd:
+      order.document_subtotal_cents === null ? null : fromCents(order.document_subtotal_cents),
+    document_tax_usd: order.document_tax_cents === null ? null : fromCents(order.document_tax_cents),
+    document_total_usd: order.document_total_cents === null ? null : fromCents(order.document_total_cents),
+    observations: order.observations,
+    lines,
     labor_usd: fromCents(order.labor_cents),
     parts_usd: fromCents(order.parts_cents),
     total_usd: fromCents(order.labor_cents + order.parts_cents),

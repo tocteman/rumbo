@@ -1,10 +1,12 @@
 import type {
+  DocumentType,
   MaintenanceStatus,
   OdometerSource,
   Priority,
   Role,
   VehicleStatus,
   VehicleType,
+  WorkOrderLine,
   WorkOrderStatus,
 } from '../api/types'
 
@@ -63,4 +65,24 @@ export const workOrderStatusLabels: Record<WorkOrderStatus, string> = {
   in_progress: 'En curso',
   completed: 'Completada',
   cancelled: 'Cancelada',
+}
+
+export const documentTypeLabels: Record<DocumentType, string> = {
+  work_order: 'Orden de trabajo',
+  invoice: 'Factura',
+  quote: 'Cotización',
+  delivery_act: 'Acta de entrega',
+  service_sheet: 'Hoja de servicio',
+  statement: 'Liquidación',
+  receipt: 'Comprobante',
+  email: 'Correo',
+  letter: 'Carta',
+  registration: 'Matrícula',
+  other: 'Otro documento',
+}
+
+export const workOrderLineKindLabels: Record<WorkOrderLine['kind'], string> = {
+  part: 'Repuesto',
+  labor: 'Mano de obra',
+  other: 'Otro',
 }

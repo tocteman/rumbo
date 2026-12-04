@@ -12,6 +12,15 @@ const NO_DEMO_DATA: Record<string, string> = {
   sessions: "se crean al iniciar sesión",
   trip_positions: "las manda el GPS (o el simulador) con la app andando",
   attachments: "los suben las personas desde la app",
+  ocr_extractions: "se crean al leer un documento con IA",
+  work_order_lines: "las trae el documento; las órdenes demo son manuales",
+  "work_orders.supplier_id": "lo llena el OCR",
+  "work_orders.document_type": "lo llena el OCR",
+  "work_orders.document_number": "lo llena el OCR",
+  "work_orders.document_date": "lo llena el OCR",
+  "work_orders.document_subtotal_cents": "lo llena el OCR",
+  "work_orders.document_tax_cents": "lo llena el OCR",
+  "work_orders.document_total_cents": "lo llena el OCR",
 };
 
 // La tabla donde Drizzle anota las migraciones aplicadas: no es de la app.

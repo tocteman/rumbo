@@ -3,15 +3,17 @@ import { Hono } from "hono";
 import type { AppEnv } from "../app.ts";
 import { FLEET_MANAGERS, requireRole, requireSession } from "../auth.ts";
 import { localToday } from "../clock.ts";
-import { odometer_readings, vehicles } from "../db/schema.ts";
+import { odometer_readings, vehicle_valuations, vehicles } from "../db/schema.ts";
 import { matchesAny } from "../db/search.ts";
 import { fail, validate } from "../errors.ts";
 import { odometerReadingIn, vehicleCreate, vehicleListQuery, vehicleParam, vehicleUpdate } from "../schemas/vehicles.ts";
+import { valuationIn } from "../schemas/valuations.ts";
 import { closeCurrentAssignment } from "../services/assignments.ts";
 import { readingOut, recordReading } from "../services/odometer.ts";
+import { valuationOut, valuationsOf } from "../services/valuations.ts";
 import { getVehicleOr404, vehicleOut } from "../services/vehicles.ts";
 
-/** /api/vehicles: la flota y las lecturas del odómetro. */
+/** /api/vehicles: la flota, las lecturas del odómetro y las valoraciones. */
 export function vehicleRoutes(): Hono<AppEnv> {
   const routes = new Hono<AppEnv>();
   const fleetManager = [requireSession, requireRole(...FLEET_MANAGERS)] as const;
@@ -99,6 +101,30 @@ export function vehicleRoutes(): Hono<AppEnv> {
         recordReading(tx, getVehicleOr404(tx, vehicleId), data.reading_km, data.recorded_at ?? undefined),
       );
       return c.json(readingOut(reading), 201);
+    },
+  );
+
+  // El valor de mercado lo ven y lo registran el administrador y el jefe de flota.
+  routes.get("/:vehicle_id/valuations", ...fleetManager, validate({ param: vehicleParam }), (c) => {
+    const { db } = c.var;
+    const vehicle = getVehicleOr404(db, c.req.valid("param").vehicle_id);
+    return c.json(valuationsOf(db, vehicle.id).map(valuationOut));
+  });
+
+  routes.post(
+    "/:vehicle_id/valuations",
+    ...fleetManager,
+    validate({ param: vehicleParam, json: valuationIn }),
+    (c) => {
+      const { db } = c.var;
+      const { value_usd: valueCents, valued_on: valuedOn, ...rest } = c.req.valid("json");
+      const vehicle = getVehicleOr404(db, c.req.valid("param").vehicle_id);
+      const valuation = db
+        .insert(vehicle_valuations)
+        .values({ vehicle_id: vehicle.id, value_cents: valueCents, valued_on: valuedOn ?? localToday(), ...rest })
+        .returning()
+        .get();
+      return c.json(valuationOut(valuation), 201);
     },
   );
 

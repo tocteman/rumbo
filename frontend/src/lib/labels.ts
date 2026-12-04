@@ -2,6 +2,8 @@ import type {
   OdometerSource,
   Priority,
   Role,
+  ValuationBasis,
+  ValuationConfidence,
   VehicleStatus,
   VehicleType,
   WorkOrderStatus,
@@ -56,4 +58,16 @@ export const workOrderStatusLabels: Record<WorkOrderStatus, string> = {
   in_progress: 'En curso',
   completed: 'Completada',
   cancelled: 'Cancelada',
+}
+
+export const valuationBasisLabels: Record<ValuationBasis, string> = {
+  comparables: 'Anuncios comparables',
+  estimated: 'Estimado',
+  appraisal: 'Avalúo profesional',
+}
+
+export const valuationConfidenceLabels: Record<ValuationConfidence, string> = {
+  high: 'Alta',
+  medium: 'Media',
+  low: 'Baja',
 }

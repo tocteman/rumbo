@@ -5,9 +5,9 @@ import { useCanManageFleet } from '../auth/context'
 import { Count, Segmented } from '../components/Segmented'
 import { EmptyRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
 import { ErrorMessage, LinkButton, Loading, SearchInput } from '../components/ui'
-import { formatKm } from '../lib/format'
+import { formatKm, formatMoney } from '../lib/format'
 import { serviceDetail, STATE, tileNote, wearRatio } from '../lib/fleet'
-import { bases } from '../lib/labels'
+import { bases, valuationConfidenceLabels } from '../lib/labels'
 import { useFleet } from '../lib/queries'
 import { useUrlState } from '../lib/useUrlState'
 import { FleetTile, Icon, PlateChip, ServiceStatus, VehicleState } from '../rumbo/components'
@@ -19,6 +19,8 @@ const SORTS: Record<string, (a: FleetVehicle, b: FleetVehicle) => number> = {
   placa: (a, b) => a.plate.localeCompare(b.plate),
   vehiculo: (a, b) => `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`) || a.year - b.year,
   km: (a, b) => a.odometer_km - b.odometer_km,
+  // Sin valoración cuenta como cero: queda al final de lo más caro primero.
+  valor: (a, b) => Number(a.valuation?.value_usd ?? 0) - Number(b.valuation?.value_usd ?? 0),
   conductor: (a, b) => (a.driver?.name ?? '~').localeCompare(b.driver?.name ?? '~'),
   sede: (a, b) => a.base.localeCompare(b.base),
   // Como la flota: detenidos, en taller, en ruta, operativos, de baja; dentro, lo más atrasado.
@@ -191,6 +193,8 @@ function FleetTable({
   sort: string
   onSort: (value: string) => void
 }) {
+  // El mecánico no recibe valores: la columna ni aparece.
+  const canManage = useCanManageFleet()
   const key = sort.replace(/^-/, '')
   const compare = SORTS[key]
   const rows = compare ? [...vehicles].sort((a, b) => (sort.startsWith('-') ? -1 : 1) * compare(a, b)) : vehicles
@@ -207,11 +211,12 @@ function FleetTable({
         {header('estado', 'Estado')}
         {header('servicio', 'Peor servicio')}
         {header('km', 'Odómetro', 'text-right')}
+        {canManage && header('valor', 'Valor', 'text-right')}
         {header('conductor', 'Conductor')}
         {header('sede', 'Sede')}
       </TableHead>
       <TableBody>
-        {vehicles.length === 0 && <EmptyRow colSpan={7}>Ningún vehículo coincide.</EmptyRow>}
+        {vehicles.length === 0 && <EmptyRow colSpan={canManage ? 8 : 7}>Ningún vehículo coincide.</EmptyRow>}
         {rows.map((vehicle) => (
           <Tr key={vehicle.id}>
             <Td>
@@ -241,6 +246,19 @@ function FleetTable({
               )}
             </Td>
             <Td className="text-right">{formatKm(vehicle.odometer_km)}</Td>
+            {canManage && (
+              <Td className="text-right">
+                {vehicle.valuation ? (
+                  <span title={`Confianza ${valuationConfidenceLabels[vehicle.valuation.confidence].toLowerCase()}`}>
+                    {/* Con confianza baja, el valor es una aproximación. */}
+                    {vehicle.valuation.confidence === 'low' && <span className="text-kumo-subtle">≈ </span>}
+                    {formatMoney(vehicle.valuation.value_usd)}
+                  </span>
+                ) : (
+                  <span className="text-kumo-subtle">—</span>
+                )}
+              </Td>
+            )}
             <Td className="whitespace-normal">
               {vehicle.driver ? vehicle.driver.name : <span className="text-kumo-subtle">Sin conductor</span>}
             </Td>

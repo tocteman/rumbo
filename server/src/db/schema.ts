@@ -324,3 +324,31 @@ export const trip_events = sqliteTable(
     index("ix_trip_events_kind_status").on(t.kind, t.status),
   ],
 );
+
+// Cómo se obtuvo una valoración y cuánto se confía en ella.
+export const VALUATION_BASES = ["comparables", "estimated", "appraisal"] as const;
+export type ValuationBasis = (typeof VALUATION_BASES)[number];
+
+export const VALUATION_CONFIDENCES = ["high", "medium", "low"] as const;
+export type ValuationConfidence = (typeof VALUATION_CONFIDENCES)[number];
+
+// El valor de mercado de un vehículo en una fecha. El valor actual es el de la
+// valoración más reciente: no se guarda en vehicles, así queda el historial.
+export const vehicle_valuations = sqliteTable(
+  "vehicle_valuations",
+  {
+    id: integer("id").primaryKey(),
+    vehicle_id: integer("vehicle_id")
+      .notNull()
+      .references(() => vehicles.id, { onDelete: "cascade" }),
+    valued_on: text("valued_on").notNull(),
+    value_cents: integer("value_cents").notNull(),
+    basis: text("basis", { enum: VALUATION_BASES }).notNull(),
+    confidence: text("confidence", { enum: VALUATION_CONFIDENCES }).notNull(),
+    notes: text("notes")
+      .notNull()
+      .$defaultFn(() => ""),
+    created_at: utcDateTime("created_at").notNull().$defaultFn(utcNow),
+  },
+  (t) => [index("ix_vehicle_valuations_vehicle_id").on(t.vehicle_id)],
+);

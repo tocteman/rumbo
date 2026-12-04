@@ -1,38 +1,10 @@
 import { z } from "zod";
 import { PRIORITIES, WORK_ORDER_STATUSES } from "../db/schema.ts";
-import { MoneyError, toCents } from "../money.ts";
-import { idParam, int, intField, pageQuery } from "./common.ts";
+import { amount, idParam, int, intField, pageQuery } from "./common.ts";
 
 const description = z.string().min(1).max(500);
 const priority = z.enum(PRIORITIES);
 const id = intField(int());
-
-/**
- * Un monto en céntimos. El formulario de costos manda texto (`"45.50"`); un número
- * JSON (`45.5`) se lee por su texto. Más de dos decimales, negativo, `NaN` o `1e3`
- * dan 422 (plan §8.15); vacío también, porque el campo es obligatorio.
- */
-function amount(field: string) {
-  return z.custom<unknown>().transform((value, ctx): number => {
-    if (value === null) {
-      ctx.addIssue({ code: "custom", message: `${field} no puede ser nulo`, input: value });
-      return z.NEVER;
-    }
-    let cents: number | null;
-    try {
-      cents = toCents(value);
-    } catch (error) {
-      if (!(error instanceof MoneyError)) throw error;
-      ctx.addIssue({ code: "custom", message: `${field} debe ser un monto con hasta dos decimales`, input: value });
-      return z.NEVER;
-    }
-    if (cents === null) {
-      ctx.addIssue({ code: "custom", message: `${field} no puede estar vacío`, input: value });
-      return z.NEVER;
-    }
-    return cents;
-  });
-}
 
 export const orderParam = z.object({ order_id: idParam() });
 

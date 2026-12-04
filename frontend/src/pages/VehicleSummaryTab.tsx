@@ -1,13 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { api } from '../api/client'
-import type { Assignment, OdometerReading, TimelineItem, Vehicle } from '../api/types'
+import type { Assignment, OdometerReading, TimelineItem, Valuation, ValuationBasis, ValuationConfidence, Vehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
-import { Button, Card, ErrorMessage, Input, Link, Muted } from '../components/ui'
+import { Button, Card, ErrorMessage, Input, Link, Muted, Select } from '../components/ui'
 import { INCIDENT_KIND, INCIDENT_STATUS } from '../lib/fleet'
-import { formatDate, formatDateTime, formatKm, formatMoney } from '../lib/format'
-import { odometerSourceLabels } from '../lib/labels'
+import { formatDate, formatDateTime, formatKm, formatMoney, todayInEcuador } from '../lib/format'
+import {
+  odometerSourceLabels,
+  toOptions,
+  valuationBasisLabels,
+  valuationConfidenceLabels,
+} from '../lib/labels'
 import { invalidateFleet, useVehicleOverview } from '../lib/queries'
 import { Icon, WearBar } from '../rumbo/components'
 import type { IconName } from '../rumbo/icons'
@@ -22,10 +27,18 @@ export function VehicleSummaryTab() {
   })
   const current = assignments.data?.find((a) => a.ends_on === null)
   const year = overview.data?.year
+  const canManage = useCanManageFleet()
+  // El mecánico no ve valores: ni la consulta sale.
+  const valuations = useQuery({
+    queryKey: ['vehicles', vehicle.id, 'valuations'],
+    queryFn: () => api<Valuation[]>(`/vehicles/${vehicle.id}/valuations`),
+    enabled: canManage,
+  })
+  const latest = valuations.data?.[0]
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className={canManage ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4' : 'grid gap-4 sm:grid-cols-3'}>
         <Figure icon="km" label="Odómetro" value={formatKm(vehicle.odometer_km)} />
         <Figure
           icon="viajes"
@@ -39,6 +52,14 @@ export function VehicleSummaryTab() {
           value={year?.cost_per_km_usd ? perKm.format(Number(year.cost_per_km_usd)) : '—'}
           note={year ? `${formatMoney(year.cost_usd)} en 12 meses` : undefined}
         />
+        {canManage && (
+          <Figure
+            icon="costo"
+            label="Valor de mercado"
+            value={latest ? formatMoney(latest.value_usd) : '—'}
+            note={latest ? `Al ${formatDate(latest.valued_on)}` : 'Sin valoración'}
+          />
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
@@ -75,6 +96,8 @@ export function VehicleSummaryTab() {
         </Card>
         <OdometerPanel vehicle={vehicle} />
       </div>
+
+      {canManage && <ValuationPanel vehicle={vehicle} valuations={valuations.data} error={valuations.error} />}
     </div>
   )
 }
@@ -199,6 +222,118 @@ function OdometerPanel({ vehicle }: { vehicle: Vehicle }) {
           </li>
         ))}
       </ul>
+    </Card>
+  )
+}
+
+function ValuationPanel({
+  vehicle,
+  valuations,
+  error,
+}: {
+  vehicle: Vehicle
+  valuations: Valuation[] | undefined
+  error: unknown
+}) {
+  const queryClient = useQueryClient()
+  const [valueUsd, setValueUsd] = useState('')
+  const [valuedOn, setValuedOn] = useState(todayInEcuador)
+  const [basis, setBasis] = useState<ValuationBasis>('comparables')
+  const [confidence, setConfidence] = useState<ValuationConfidence>('medium')
+  const [notes, setNotes] = useState('')
+
+  const save = useMutation({
+    mutationFn: () =>
+      api(`/vehicles/${vehicle.id}/valuations`, {
+        method: 'POST',
+        body: { value_usd: valueUsd, valued_on: valuedOn, basis, confidence, notes },
+      }),
+    onSuccess: () => {
+      setValueUsd('')
+      setNotes('')
+      queryClient.invalidateQueries({ queryKey: ['vehicles', vehicle.id, 'valuations'] })
+      // La lista de vehículos muestra la valoración más reciente.
+      invalidateFleet(queryClient)
+    },
+  })
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    save.mutate()
+  }
+
+  const latest = valuations?.[0]
+  return (
+    <Card title="Valoración">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div>
+          <ErrorMessage error={error} />
+          {valuations && !latest && <Muted>Sin valoraciones todavía.</Muted>}
+          {latest && (
+            <div className="mb-4">
+              <p className="rb-figure">{formatMoney(latest.value_usd)}</p>
+              <p className="mt-1 text-sm text-kumo-subtle">
+                {valuationBasisLabels[latest.basis]} · Confianza {valuationConfidenceLabels[latest.confidence].toLowerCase()}{' '}
+                · {formatDate(latest.valued_on)}
+              </p>
+              {latest.notes && <p className="mt-2 text-sm">{latest.notes}</p>}
+            </div>
+          )}
+          <ul className="divide-y divide-kumo-hairline">
+            {valuations?.slice(1, 8).map((valuation) => (
+              <li key={valuation.id} className="flex justify-between py-2">
+                <Muted>
+                  {formatDate(valuation.valued_on)} · {valuationBasisLabels[valuation.basis]}
+                </Muted>
+                {formatMoney(valuation.value_usd)}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <ErrorMessage error={save.error} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="Valor (USD)"
+              type="number"
+              min={0.01}
+              step={0.01}
+              required
+              value={valueUsd}
+              onChange={(e) => setValueUsd(e.target.value)}
+            />
+            <Input
+              label="Fecha"
+              type="date"
+              required
+              max={todayInEcuador()}
+              value={valuedOn}
+              onChange={(e) => setValuedOn(e.target.value)}
+            />
+            <Select
+              aria-label="Base de la valoración"
+              value={basis}
+              onChange={(value) => setBasis(value as ValuationBasis)}
+              options={toOptions(valuationBasisLabels)}
+            />
+            <Select
+              aria-label="Confianza"
+              value={confidence}
+              onChange={(value) => setConfidence(value as ValuationConfidence)}
+              options={toOptions(valuationConfidenceLabels).map((o) => ({ ...o, label: `Confianza ${o.label.toLowerCase()}` }))}
+            />
+          </div>
+          <Input
+            label="Nota"
+            placeholder="De dónde sale el valor"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+          <Button type="submit" variant="primary" loading={save.isPending}>
+            Registrar valoración
+          </Button>
+        </form>
+      </div>
     </Card>
   )
 }
